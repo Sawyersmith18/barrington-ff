@@ -520,7 +520,9 @@ def main():
             p = win_prob(model, la, lb, rng, sims=5000)
             bt.append(dict(week=w, a=M(a['team']), b=M(b['team']), p=p, proj_a=r2(sum(e['proj'] for e in la)), proj_b=r2(sum(e['proj'] for e in lb)),
                            pts_a=a['pts'], pts_b=b['pts'], y=1 if a['pts'] > b['pts'] else 0, playoff=w > reg_weeks))
-    cal = fit_platt([g['p'] for g in bt], [g['y'] for g in bt]) if len(bt) >= 30 else (0.0, 1.0)
+    # fit on both sides of every game so the calibration has no home/away tilt (intercept stays ~0)
+    cal = fit_platt([g['p'] for g in bt] + [1 - g['p'] for g in bt], [g['y'] for g in bt] + [1 - g['y'] for g in bt]) if len(bt) >= 30 else (0.0, 1.0)
+    cal = (0.0, cal[1])
     backtest = []
     for g in bt:
         pc = calibrate(g['p'], cal)

@@ -43,7 +43,7 @@ dash.draw('pred-team', (sel) => {
 dash.draw('pred-lineup', (tb) => ff.body(tb, ['pred_lineups'], () => {
   const m = ff.param('pt', 'Sawyer');
   return ff.rows('pred_lineups').filter((r) => r.manager === m).map((r) => ff.tr([r.id], [
-    r.slot, r.player, r.position, [ff.n2(r.proj), 'num'], [r.started ? '' : 'on bench now', 'muted']]));
+    r.slot, r.player, r.position, [ff.n2(r.proj), 'num'], [r.started ? 'in ESPN lineup now' : 'on bench now', 'muted']]));
 }));
 dash.draw('pred-lineup-total', (el) => ff.text(el, ['predictions'], () => {
   const r = ff.rows('predictions').find((x) => x.manager === ff.param('pt', 'Sawyer'));
