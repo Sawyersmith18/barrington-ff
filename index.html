@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Barrington Fantasy Football · League History</title>
+<link rel='stylesheet' href='assets/theme.css'>
+<link rel='stylesheet' href='assets/style.css'>
+<script src='https://cdn.jsdelivr.net/npm/d3@7'></script>
+<script src='assets/shim.js'></script>
+</head>
+<body>
+<div class='ff'>
+  <h1 class='ff-title' id='top'>Barrington Fantasy Football · League History</h1>
+  <p class='ff-lede'><b data-draw='lede-champ' data-source='playoff_games' data-field='winner_name' data-where='year=2025&amp;round=F'>—</b> won the <span data-yr='last'>2025</span> title, <span data-draw='lede-ws' data-source='playoff_games' data-field='winner_score' data-where='year=2025&amp;round=F'>—</span>–<span data-draw='lede-ls' data-source='playoff_games' data-field='loser_score' data-where='year=2025&amp;round=F'>—</span> over <span data-draw='lede-ru' data-source='playoff_games' data-field='loser_name' data-where='year=2025&amp;round=F'>—</span><span data-inseason>. In <span data-yr='cur'>2026</span>, <b data-draw='lede-leader' data-source='overview' data-field='leader_2026_name' data-row='0'>—</b> leads the league at <span data-draw='lede-leader-w' data-source='overview' data-field='leader_2026_w' data-row='0'>—</span>–<span data-draw='lede-leader-l' data-source='overview' data-field='leader_2026_l' data-row='0'>—</span> after Week <span data-wk>12</span></span>.</p>
+  <p class='ff-sub'>Every season since 2010, tracked by manager rather than team name (for 2010, only the eight teams and the champion are on record). Records count completed seasons (2011–<span data-yr='last'>2025</span>); <span data-yr='cur'>2026</span> is shown separately while it's in progress. Updated <span data-upd></span> from ESPN. 2025 points weren't available, so all-time points cover 2011–2024.</p>
+
+  <nav class='ff-tabs' role='tablist' aria-label='Sections'>
+    <button class='ff-tab' role='tab' data-tab='overview' aria-selected='true'>Overview</button>
+    <button class='ff-tab' role='tab' data-tab='y2026' aria-selected='false'><span data-yr='cur'>2026</span> season</button>
+    <button class='ff-tab' role='tab' data-tab='seasons' aria-selected='false'>Season results</button>
+    <button class='ff-tab' role='tab' data-tab='alltime' aria-selected='false'>All-time records</button>
+    <button class='ff-tab' role='tab' data-tab='playoffs' aria-selected='false'>Playoffs</button>
+    <button class='ff-tab' role='tab' data-tab='drafts' aria-selected='false'>Drafts</button>
+    <button class='ff-tab' role='tab' data-tab='teams' aria-selected='false'>Team pages</button>
+    <button class='ff-tab' role='tab' data-tab='fun' aria-selected='false'>Fun stats</button>
+  </nav>
+
+  <!-- OVERVIEW -->
+  <section id='overview' class='ff-sec' role='tabpanel'>
+    <div class='ff-tiles'>
+      <div class='ff-tile'><div class='ff-tile-label'>Completed seasons</div><div class='ff-tile-val' data-draw='t-seasons' data-source='overview' data-field='seasons_done' data-row='0'>—</div><div class='ff-tile-sub'>2010–<span data-yr='last'>2025</span></div></div>
+      <div class='ff-tile'><div class='ff-tile-label'>Different champions</div><div class='ff-tile-val' data-draw='t-champs' data-source='overview' data-field='champions_count' data-row='0'>—</div><div class='ff-tile-sub'>managers with a title</div></div>
+      <div class='ff-tile'><div class='ff-tile-label'>Most titles</div><div class='ff-tile-val' data-draw='t-mt' data-source='overview' data-field='most_titles' data-row='0'>—</div><div class='ff-tile-sub' data-draw='t-mt-name' data-source='overview' data-field='most_titles_name' data-row='0'>—</div></div>
+      <div class='ff-tile'><div class='ff-tile-label'>Best all-time win %</div><div class='ff-tile-val' data-draw='t-bp' data-source='overview' data-field='best_pct' data-row='0'>—</div><div class='ff-tile-sub' data-draw='t-bp-name' data-source='overview' data-field='best_pct_name' data-row='0'>—</div></div>
+      <div class='ff-tile'><div class='ff-tile-label'>Most playoff trips</div><div class='ff-tile-val' data-draw='t-ap' data-source='overview' data-field='most_apps' data-row='0'>—</div><div class='ff-tile-sub' data-draw='t-ap-name' data-source='overview' data-field='most_apps_name' data-row='0'>—</div></div>
+    </div>
+
+    <h2 id='champions'>Champions</h2>
+    <p class='ff-note'>Seed is the playoff seed. Score is shown where it's known (2025 only). For 2010 only the champion is on record.</p>
+    <div class='ff-scroll'>
+      <table class='ff-table' data-source='champions' data-row-key='year'>
+        <thead><tr><th data-field='year'>Year</th><th data-field='manager_name'>Champion</th><th data-field='team'>Team</th><th data-field='seed' class='num'>Seed</th><th data-field='record'>Record</th><th data-field='runner_up'>Runner-up</th><th data-field='runner_up_seed' class='num'>Seed</th><th data-field='score' class='num'>Score</th><th data-field='opp_score' class='num'></th></tr></thead>
+        <tbody data-draw='champs'></tbody>
+      </table>
+    </div>
+
+    <h2 id='finish-grid-h'>Final standing, every season</h2>
+    <div class='ff-legend'><span><i class='ff-sw p1'></i>Champion</span><span><i class='ff-sw p2'></i>Runner-up</span><span><i class='ff-sw p3'></i>3rd / 4th</span><span><i class='ff-sw po'></i>Made playoffs</span><span>Red: last place</span><span>?: played, finish not on record (2010)</span><span><i>Italic</i>: <span data-yr='cur'>2026</span> standing so far</span></div>
+    <div class='ff-scroll'><table class='ff-table' id='finish-grid' data-draw='finish-grid' data-source='seasons'></table></div>
+
+    <h2 id='now-2026'><span data-yr='cur'>2026</span> standings (through Week <span data-wk>12</span>)</h2>
+    <p class='ff-note'>From ESPN, updated <span data-upd></span>. Sorted by record, then points.</p>
+    <div class='ff-scroll'>
+      <table class='ff-table' data-source='seasons' data-row-key='year,manager'>
+        <thead><tr><th data-field='manager_name'>Manager</th><th data-field='team'>Team</th><th data-field='division'>Division</th><th data-field='wins' class='num'>W</th><th data-field='losses' class='num'>L</th><th data-field='pf' class='num'>PF</th><th data-field='pa' class='num'>PA</th><th data-field='pf_per_game' class='num'>PF/G</th></tr></thead>
+        <tbody data-draw='now-2026'></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 2026 -->
+  <section id='y2026' class='ff-sec' role='tabpanel' hidden>
+    <p class='ff-lede'><b data-draw='s26-leader' data-source='s26_overview' data-field='leader_name' data-row='0'>—</b> leads at <span data-draw='s26-leader-w' data-source='s26_overview' data-field='leader_w' data-row='0'>—</span>–<span data-draw='s26-leader-l' data-source='s26_overview' data-field='leader_l' data-row='0'>—</span>. <b data-draw='s26-pf-name' data-source='s26_overview' data-field='pf_name' data-row='0'>—</b> has scored the most points (<span data-draw='s26-pf' data-source='s26_overview' data-field='pf' data-row='0'>—</span>). Best all-play record: <b data-draw='s26-ap-name' data-source='s26_overview' data-field='ap_name' data-row='0'>—</b>, <span data-draw='s26-ap-w' data-source='s26_overview' data-field='ap_w' data-row='0'>—</span>–<span data-draw='s26-ap-l' data-source='s26_overview' data-field='ap_l' data-row='0'>—</span> against every team every week.</p>
+    <p class='ff-sub'>Weeks 1–<span data-wk>12</span> from ESPN box scores, updated <span data-upd></span>. The site refreshes every Tuesday morning during the season.</p>
+    <div class='ff-tiles'>
+      <div class='ff-tile'><div class='ff-tile-label'>Most points</div><div class='ff-tile-val' data-draw='s26-t-pf' data-source='s26_overview' data-field='pf' data-row='0'>—</div><div class='ff-tile-sub' data-draw='s26-t-pf-name' data-source='s26_overview' data-field='pf_name' data-row='0'>—</div></div>
+      <div class='ff-tile'><div class='ff-tile-label'>Best all-play record</div><div class='ff-tile-val'><span data-draw='s26-t-ap-w' data-source='s26_overview' data-field='ap_w' data-row='0'>—</span>–<span data-draw='s26-t-ap-l' data-source='s26_overview' data-field='ap_l' data-row='0'>—</span></div><div class='ff-tile-sub' data-draw='s26-t-ap-name' data-source='s26_overview' data-field='ap_name' data-row='0'>—</div></div>
+      <div class='ff-tile'><div class='ff-tile-label'>Luckiest (wins above expected)</div><div class='ff-tile-val' data-draw='s26-t-lucky' data-source='s26_overview' data-field='lucky' data-row='0'>—</div><div class='ff-tile-sub' data-draw='s26-t-lucky-name' data-source='s26_overview' data-field='lucky_name' data-row='0'>—</div></div>
+      <div class='ff-tile'><div class='ff-tile-label'>Unluckiest</div><div class='ff-tile-val' data-draw='s26-t-unlucky' data-source='s26_overview' data-field='unlucky' data-row='0'>—</div><div class='ff-tile-sub' data-draw='s26-t-unlucky-name' data-source='s26_overview' data-field='unlucky_name' data-row='0'>—</div></div>
+      <div class='ff-tile'><div class='ff-tile-label'>Highest score</div><div class='ff-tile-val' data-draw='s26-t-high' data-source='s26_overview' data-field='high' data-row='0'>—</div><div class='ff-tile-sub'><span data-draw='s26-t-high-name' data-source='s26_overview' data-field='high_name' data-row='0'>—</span>, Week <span data-draw='s26-t-high-week' data-source='s26_overview' data-field='high_week' data-row='0'>—</span></div></div>
+      <div class='ff-tile'><div class='ff-tile-label'>Most roster moves</div><div class='ff-tile-val' data-draw='s26-t-moves' data-source='s26_overview' data-field='moves' data-row='0'>—</div><div class='ff-tile-sub' data-draw='s26-t-moves-name' data-source='s26_overview' data-field='moves_name' data-row='0'>—</div></div>
+    </div>
+
+    <div id='pred-wrap' hidden>
+      <h2 id='pred-h'>Week <span data-draw='pred-week' data-source='predictions'>—</span> win probabilities</h2>
+      <p class='ff-note'>Each team gets its best possible lineup by ESPN's projections (bench included), and the matchup is simulated 20,000 times using how far off ESPN's projections have actually been, by position. Projections are as of Tuesday morning, so later injuries and news aren't in them.</p>
+      <div class='ff-scroll'>
+        <table class='ff-table ff-pred' data-source='predictions' data-row-key='matchup'>
+          <thead><tr><th>Team</th><th class='num'>Proj.</th><th class='num'>Win %</th><th></th><th class='num'>Win %</th><th class='num'>Proj.</th><th>Team</th></tr></thead>
+          <tbody data-draw='pred-games'></tbody>
+        </table>
+      </div>
+      <h3 id='pred-lineup-h'>Projected best lineup</h3>
+      <div class='ff-controls'><label for='pred-team'>Team</label><select id='pred-team' class='dash-select' data-draw='pred-team' data-source='predictions' aria-label='Team'></select><span class='ff-note'>Projected total <b data-draw='pred-lineup-total' data-source='predictions'>—</b></span></div>
+      <div class='ff-scroll'>
+        <table class='ff-table' data-source='pred_lineups' data-row-key='id'>
+          <thead><tr><th data-field='slot'>Slot</th><th data-field='player'>Player</th><th data-field='position'>Pos</th><th data-field='proj' class='num'>Proj.</th><th></th></tr></thead>
+          <tbody data-draw='pred-lineup'></tbody>
+        </table>
+      </div>
+    </div>
+    <div id='pred-hist-wrap' hidden>
+      <h2 id='pred-model-h'>How the predictions have done</h2>
+      <p class='ff-note'>Every past week is predicted using only the weeks before it, so these are honest out-of-sample results.</p>
+      <div class='ff-tiles'>
+        <div class='ff-tile'><div class='ff-tile-label'>Favorite won</div><div class='ff-tile-val' data-draw='pm-acc' data-source='model'>—</div><div class='ff-tile-sub'><span data-draw='pm-accpct' data-source='model'>—</span> of games</div></div>
+        <div class='ff-tile'><div class='ff-tile-label'>Confident calls (70%+) right</div><div class='ff-tile-val' data-draw='pm-conf' data-source='model'>—</div></div>
+        <div class='ff-tile'><div class='ff-tile-label'>Brier score</div><div class='ff-tile-val' data-draw='pm-brier' data-source='model'>—</div><div class='ff-tile-sub'>lower is better; coin flip = 0.250</div></div>
+        <div class='ff-tile'><div class='ff-tile-label'>Higher projection won</div><div class='ff-tile-val' data-draw='pm-projfav' data-source='model'>—</div><div class='ff-tile-sub'>simple baseline</div></div>
+      </div>
+      <div class='ff-grid2'>
+        <div>
+          <h3>Week <span data-draw='pred-last-week' data-source='backtest'>—</span>: predicted vs. actual</h3>
+          <table class='ff-table' data-source='backtest' data-row-key='id'>
+            <thead><tr><th>Favorite</th><th class='num'>Chance</th><th>Opponent</th><th class='num'>Score</th><th>Result</th></tr></thead>
+            <tbody data-draw='pred-last'></tbody>
+          </table>
+        </div>
+        <div>
+          <h3>Week by week</h3>
+          <table class='ff-table' data-source='backtest' data-row-key='week'>
+            <thead><tr><th class='num'>Wk</th><th class='num'>Favorites won</th><th class='num'>Avg. confidence</th><th>Biggest upset</th></tr></thead>
+            <tbody data-draw='pred-backtest'></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <h2 id='s26-standings-h'>Standings, with luck</h2>
+    <p class='ff-note'>All-play: the record if you played every team every week. Expected W: all-play win share × games. Luck: actual wins minus expected. Close: decided by under 10. Left on bench: best possible lineup minus actual score. Lineup %: actual ÷ best possible. Perfect: weeks with the best possible lineup.</p>
+    <div class='ff-scroll'>
+      <table class='ff-table' data-source='standings_2026' data-row-key='manager'>
+        <thead><tr><th data-field='manager_name'>Manager</th><th data-field='team'>Team</th><th data-field='w' class='num'>W</th><th data-field='l' class='num'>L</th><th data-field='pf' class='num'>PF</th><th data-field='pa' class='num'>PA</th><th data-field='ppg' class='num'>PF/G</th><th data-field='ap_w' class='num'>All-play W</th><th data-field='ap_l' class='num'>All-play L</th><th data-field='exp_w' class='num'>Exp. W</th><th data-field='luck' class='num'>Luck</th><th data-field='highs' class='num'>Weekly highs</th><th data-field='lows' class='num'>Weekly lows</th><th data-field='close_w' class='num'>Close W</th><th data-field='close_l' class='num'>Close L</th><th data-field='left' class='num'>Left on bench</th><th data-field='eff' class='num'>Lineup %</th><th data-field='perfect' class='num'>Perfect</th><th data-field='moves' class='num'>Moves</th><th data-field='streak'>Streak</th></tr></thead>
+        <tbody data-draw='s26-standings'></tbody>
+      </table>
+    </div>
+
+    <h2 id='s26-h2h-h'>Head-to-head this season</h2>
+    <p class='ff-note'>Each cell is the row manager's record against the column manager. Green: winning record; red: losing. Hover for the points.</p>
+    <div class='ff-scroll'><table class='ff-table ff-h2h' id='s26-h2h' data-draw='s26-h2h' data-source='h2h_2026'></table></div>
+
+    <h2 id='s26-weekly-h'>Week by week</h2>
+    <div class='ff-legend'><span><i class='ff-sw p2'></i>Won</span><span>Outlined: week's top score</span><span>Red: week's lowest score</span></div>
+    <div class='ff-scroll'><table class='ff-table ff-wk' id='s26-weekly' data-draw='s26-weekly' data-source='games_2026'></table></div>
+
+    <div class='ff-grid2'>
+      <div>
+        <h2 id='s26-records-h'>Season records so far</h2>
+        <table class='ff-table' data-source='records_2026' data-row-key='id'>
+          <thead><tr><th data-field='label'>Record</th><th data-field='manager_name'>Manager</th><th data-field='week' class='num'>Wk</th><th data-field='value' class='num'>Pts</th><th data-field='detail'>Detail</th></tr></thead>
+          <tbody data-draw='s26-records'></tbody>
+        </table>
+      </div>
+      <div>
+        <h2 id='s26-pos-h'>Where the points come from</h2>
+        <p class='ff-note'>Starter points by position. Green: league best; red: league worst.</p>
+        <div class='ff-scroll'>
+          <table class='ff-table' data-source='pos_2026' data-row-key='manager'>
+            <thead><tr><th data-field='manager_name'>Manager</th><th data-field='qb' class='num'>QB</th><th data-field='rb' class='num'>RB</th><th data-field='wr' class='num'>WR</th><th data-field='te' class='num'>TE</th><th data-field='k' class='num'>K</th><th data-field='dst' class='num'>DST</th><th data-field='p' class='num'>P</th></tr></thead>
+            <tbody data-draw='s26-pos'></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <h2 id='s26-posleaders-h'>Leaders at each position</h2>
+    <div class='ff-controls'><label for='s26-posleaders-team'>For</label><select id='s26-posleaders-team' class='dash-select' data-draw='s26-posleaders-team' data-source='teams_2026' aria-label='Whole league or one team'></select><label for='s26-posleaders-week'>When</label><select id='s26-posleaders-week' class='dash-select' data-draw='s26-posleaders-week' data-source='player_weeks_2026' aria-label='Full season or one week'></select></div>
+    <p class='ff-note'>Top three at each position for the whole league or one team. Season total: points scored while in that lineup (league-wide, summed if a player changed teams). Best single game: highest one-week score by a started player. Pick a week to see that week's top three instead.</p>
+    <div class='ff-scroll' id='s26-posleaders-wrap'>
+      <table class='ff-table' data-source='pos_leaders_2026' data-row-key='key'>
+        <thead><tr><th data-field='pos'>Pos</th><th data-field='rank' class='num'>#</th><th data-field='season_player'>Season total</th><th data-field='season_teams'>Started by</th><th data-field='season_pts' class='num'>Pts</th><th data-field='season_starts' class='num'>Starts</th><th data-field='game_player'>Best single game</th><th data-field='game_team'>Started by</th><th data-field='game_pts' class='num'>Pts</th><th data-field='game_week' class='num'>Wk</th></tr></thead>
+        <tbody data-draw='s26-posleaders'></tbody>
+      </table>
+    </div>
+    <div class='ff-scroll' id='s26-posweek-wrap' hidden>
+      <table class='ff-table' data-source='player_weeks_2026' data-row-key='id'>
+        <thead><tr><th data-field='position'>Pos</th><th class='num'>#</th><th data-field='player'>Player</th><th data-field='manager_name'>Started by</th><th data-field='pts' class='num'>Pts</th></tr></thead>
+        <tbody data-draw='s26-posweek'></tbody>
+      </table>
+    </div>
+    <h3 id='s26-posgrid-h'>Top scorer at each position, every week</h3>
+    <p class='ff-note'>Follows the team picker above: the whole league, or one team's starters.</p>
+    <div class='ff-scroll'><table class='ff-table ff-bestpos' id='s26-posgrid' data-draw='s26-posgrid' data-source='player_weeks_2026'></table></div>
+
+    <h2 id='s26-bestpos-h'>Top player at each position, by team</h2>
+    <div class='ff-controls'><label for='s26-bestpos-mode'>Show</label><select id='s26-bestpos-mode' class='dash-select' data-draw='s26-bestpos-mode' data-source='players_2026' aria-label='Season total or best single game'></select></div>
+    <p class='ff-note'>Season total: points scored while in that team's starting lineup. Best single game: the highest one-week score by a player that team started.</p>
+    <div class='ff-scroll'><table class='ff-table ff-bestpos' id='s26-bestpos' data-draw='s26-bestpos' data-source='players_2026'></table></div>
+
+    <h2 id='s26-team-h'>Team breakdown</h2>
+    <div class='ff-controls'><label for='s26-team'>Team</label><select id='s26-team' class='dash-select' data-draw='s26-team' data-source='teams_2026' aria-label='Team'></select></div>
+    <div class='ff-scroll'>
+      <table class='ff-table' data-source='players_2026' data-row-key='manager,player'>
+        <thead><tr><th data-field='player'>Player</th><th data-field='position'>Pos</th><th data-field='start_games' class='num'>Starts</th><th data-field='start_pts' class='num'>Pts as starter</th><th data-field='ppg' class='num'>Per start</th><th data-field='bench_pts' class='num'>Bench pts</th><th data-field='best_week_pts' class='num'>Best week</th><th data-field='best_week' class='num'>Wk</th><th data-field='how'>How acquired</th><th data-field='draft_round' class='num'>Draft rd</th></tr></thead>
+        <tbody data-draw='s26-team-players'></tbody>
+      </table>
+    </div>
+
+    <div class='ff-grid2'>
+      <div>
+        <h2 id='s26-topweeks-h'>Best single-player weeks</h2>
+        <table class='ff-table' data-source='top_weeks_2026' data-row-key='id'>
+          <thead><tr><th data-field='week' class='num'>Wk</th><th data-field='player'>Player</th><th data-field='position'>Pos</th><th data-field='manager_name'>Manager</th><th data-field='pts' class='num'>Pts</th></tr></thead>
+          <tbody data-draw='s26-topweeks'></tbody>
+        </table>
+      </div>
+      <div>
+        <h2 id='s26-remaining-h'>Still to play</h2>
+        <table class='ff-table' data-source='remaining_2026' data-row-key='id'>
+          <thead><tr><th data-field='week' class='num'>Wk</th><th data-field='manager_name'>Manager</th><th data-field='opp_name'>Opponent</th></tr></thead>
+          <tbody data-draw='s26-remaining'></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class='ff-grid2'>
+      <div>
+        <h2 id='s26-steals-h'>Draft steals</h2>
+        <p class='ff-note'>Round 8 or later, most points as a starter for the team that drafted them (no K, DST or P).</p>
+        <table class='ff-table' data-source='players_2026' data-row-key='manager,player'>
+          <thead><tr><th data-field='manager_name'>Manager</th><th data-field='player'>Player</th><th data-field='position'>Pos</th><th data-field='draft_round' class='num'>Rd</th><th data-field='start_pts' class='num'>Pts</th><th data-field='ppg' class='num'>Per start</th></tr></thead>
+          <tbody data-draw='s26-steals'></tbody>
+        </table>
+      </div>
+      <div>
+        <h2 id='s26-pickups-h'>Best pickups</h2>
+        <p class='ff-note'>Players the team didn't draft, by points as a starter. No trades have been made this season.</p>
+        <table class='ff-table' data-source='players_2026' data-row-key='manager,player'>
+          <thead><tr><th data-field='manager_name'>Manager</th><th data-field='player'>Player</th><th data-field='position'>Pos</th><th data-field='start_games' class='num'>Starts</th><th data-field='start_pts' class='num'>Pts</th><th data-field='how'>From</th></tr></thead>
+          <tbody data-draw='s26-pickups'></tbody>
+        </table>
+      </div>
+    </div>
+
+    <h2 id='s26-early-h'>How the first two rounds paid off</h2>
+    <p class='ff-note'>Rounds 1–2 picks still on the drafting team, lowest output first.</p>
+    <div class='ff-scroll'>
+      <table class='ff-table' data-source='players_2026' data-row-key='manager,player'>
+        <thead><tr><th data-field='manager_name'>Manager</th><th data-field='player'>Player</th><th data-field='position'>Pos</th><th data-field='draft_round' class='num'>Rd</th><th data-field='start_games' class='num'>Starts</th><th data-field='start_pts' class='num'>Pts</th><th data-field='ppg' class='num'>Per start</th></tr></thead>
+        <tbody data-draw='s26-early'></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SEASONS -->
+  <section id='seasons' class='ff-sec' role='tabpanel' hidden>
+    <div class='ff-controls'><label for='season-select'>Season</label><select id='season-select' class='dash-select' data-draw='season-select' data-source='formats' aria-label='Season'></select></div>
+    <p class='ff-note'><span data-draw='season-format' data-source='formats'>—</span></p>
+    <h2 id='season-standings'>Regular season</h2>
+    <div class='ff-scroll'>
+      <table class='ff-table' data-source='seasons' data-row-key='year,manager'>
+        <thead><tr><th data-field='reg_rank' class='num'>Rk</th><th data-field='manager_name'>Manager</th><th data-field='team'>Team</th><th data-field='division'>Division</th><th data-field='wins' class='num'>W</th><th data-field='losses' class='num'>L</th><th data-field='pf' class='num'>PF</th><th data-field='pa' class='num'>PA</th><th data-field='pf_per_game' class='num'>PF/G</th><th data-field='playoff_seed' class='num'>Seed</th><th data-field='playoff_result'>Playoffs</th><th data-field='final_place' class='num'>Final</th></tr></thead>
+        <tbody data-draw='season-table'></tbody>
+      </table>
+    </div>
+    <h2 id='season-bracket'>Playoff games</h2>
+    <p class='ff-note'>The league site doesn't keep matchups, so pairings come from the seeds and final placements (standard bracket: 1 seed meets the 4/5 winner, 2 seed the 3/6 winner). 2025 matchups and scores come from the newsletters.</p>
+    <div class='ff-scroll'>
+      <table class='ff-table' data-source='playoff_games' data-row-key='year,round,winner'>
+        <thead><tr><th data-field='round_name'>Round</th><th data-field='winner_name'>Winner</th><th data-field='winner_seed' class='num'>Seed</th><th data-field='loser_name'>Loser</th><th data-field='loser_seed' class='num'>Seed</th><th data-field='winner_score' class='num'>Score</th><th data-field='loser_score' class='num'></th><th data-field='note'>How we know</th></tr></thead>
+        <tbody data-draw='season-games'></tbody>
+      </table>
+    </div>
+    <div id='cons-wrap' hidden>
+      <h2 id='cons-h'>2025 placement games</h2>
+      <p class='ff-note'>Consolation games from the season-ending newsletter. They decide places 5–12 and don't count toward playoff records.</p>
+      <div class='ff-scroll'>
+        <table class='ff-table' data-source='placement_2025' data-row-key='id'>
+          <thead><tr><th data-field='game'>Game</th><th data-field='winner_name'>Winner</th><th data-field='loser_name'>Loser</th><th data-field='winner_score' class='num'>Score</th><th data-field='loser_score' class='num'></th></tr></thead>
+          <tbody data-draw='season-cons'></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ALL-TIME -->
+  <section id='alltime' class='ff-sec' role='tabpanel' hidden>
+    <h2 id='alltime-standings'>All-time standings</h2>
+    <p class='ff-note'>Yrs counts every season played, including 2010. W–L, win %, playoff record and average finish cover 2011–<span data-yr='last'>2025</span>; PF and PA skip 2025. Titles and playoff trips include Coombs's 2010 title. Finals = titles + runner-ups. Former managers are listed after current ones.</p>
+    <div class='ff-scroll'>
+      <table class='ff-table' data-source='alltime' data-row-key='manager'>
+        <thead><tr><th data-field='manager_name'>Manager</th><th data-field='seasons' class='num'>Yrs</th><th data-field='wins' class='num'>W</th><th data-field='losses' class='num'>L</th><th data-field='win_pct' class='num'>Win %</th><th data-field='pf' class='num'>PF</th><th data-field='pa' class='num'>PA</th><th data-field='pf_per_game' class='num'>PF/G</th><th data-field='pa_per_game' class='num'>PA/G</th><th data-field='titles' class='num'>Titles</th><th data-field='finals' class='num'>Finals</th><th data-field='playoff_apps' class='num'>Playoffs</th><th data-field='avg_finish' class='num'>Avg finish</th><th data-field='reg_titles' class='num'>#1 record</th><th data-field='now_w' class='num'><span data-yr='cur'>2026</span> W</th><th data-field='now_l' class='num'><span data-yr='cur'>2026</span> L</th></tr></thead>
+        <tbody data-draw='alltime-table'></tbody>
+      </table>
+    </div>
+    <h2 id='winpct-h'>All-time win %, current managers</h2>
+    <div class='ff-chart' id='winpct-chart' data-draw='winpct-chart' data-source='alltime'></div>
+  </section>
+
+  <!-- PLAYOFFS -->
+  <section id='playoffs' class='ff-sec' role='tabpanel' hidden>
+    <h2 id='po-rounds'>Playoff record by round</h2>
+    <p class='ff-note'>First round counts byes separately. Playoff W–L covers first round, semifinal and championship; the 3rd-place game is listed on its own. Clutch = playoff win % minus regular-season win %.</p>
+    <div class='ff-scroll'>
+      <table class='ff-table' data-source='alltime' data-row-key='manager'>
+        <thead><tr><th data-field='manager_name'>Manager</th><th data-field='playoff_apps' class='num'>Trips</th><th data-field='byes' class='num'>Byes</th><th data-field='r1_w' class='num'>Rd 1 W</th><th data-field='r1_l' class='num'>Rd 1 L</th><th data-field='sf_w' class='num'>Semi W</th><th data-field='sf_l' class='num'>Semi L</th><th data-field='f_w' class='num'>Final W</th><th data-field='f_l' class='num'>Final L</th><th data-field='third_w' class='num'>3rd W</th><th data-field='third_l' class='num'>3rd L</th><th data-field='po_w' class='num'>Playoff W</th><th data-field='po_l' class='num'>Playoff L</th><th data-field='po_pct' class='num'>Playoff %</th><th data-field='clutch' class='num'>Clutch</th></tr></thead>
+        <tbody data-draw='po-table'></tbody>
+      </table>
+    </div>
+    <div class='ff-grid2'>
+      <div>
+        <h2 id='seed-h'>How each seed has done</h2>
+        <table class='ff-table' data-source='seed_outcomes' data-row-key='seed'>
+          <thead><tr><th data-field='seed' class='num'>Seed</th><th data-field='times' class='num'>Times</th><th data-field='semis' class='num'>Semis</th><th data-field='finals' class='num'>Finals</th><th data-field='titles' class='num'>Titles</th></tr></thead>
+          <tbody data-draw='seeds'></tbody>
+        </table>
+        <p class='ff-note'>Seeds 7 and 8 only existed in 2014's 8-team bracket.</p>
+      </div>
+      <div>
+        <h2 id='upsets-h'>Upsets by round</h2>
+        <table class='ff-table' data-source='upsets' data-row-key='round'>
+          <thead><tr><th data-field='round_name'>Round</th><th data-field='games' class='num'>Games</th><th data-field='upsets' class='num'>Lower seed won</th><th data-field='upset_pct' class='num'>Upset %</th></tr></thead>
+          <tbody data-draw='upsets'></tbody>
+        </table>
+      </div>
+    </div>
+    <h2 id='big-upsets-h'>Biggest upsets</h2>
+    <div class='ff-scroll'>
+      <table class='ff-table' data-source='playoff_games' data-row-key='year,round,winner'>
+        <thead><tr><th data-field='year'>Year</th><th data-field='round_name'>Round</th><th data-field='winner_name'>Winner</th><th data-field='winner_seed' class='num'>Seed</th><th data-field='loser_name'>Beat</th><th data-field='loser_seed' class='num'>Seed</th><th data-field='loser_record'>Their record</th></tr></thead>
+        <tbody data-draw='big-upsets'></tbody>
+      </table>
+    </div>
+    <div class='ff-grid2'>
+      <div>
+        <h2 id='kings-h'>Best regular-season record vs. how it ended</h2>
+        <table class='ff-table' data-source='seasons' data-row-key='year,manager'>
+          <thead><tr><th data-field='year'>Year</th><th data-field='manager_name'>Manager</th><th data-field='wins' class='num'>W</th><th data-field='losses' class='num'>L</th><th data-field='playoff_result'>Result</th></tr></thead>
+          <tbody data-draw='kings'></tbody>
+        </table>
+      </div>
+      <div>
+        <h2 id='rivals-h'>Playoff rivalries</h2>
+        <p class='ff-note'>Pairs who've met at least twice in the playoffs (based on derived pairings).</p>
+        <table class='ff-table' data-source='rivalries' data-row-key='pair'>
+          <thead><tr><th data-field='pair'>Matchup</th><th data-field='meetings' class='num'>Met</th><th data-field='a_wins' class='num'>W</th><th data-field='b_wins' class='num'>L</th><th data-field='years'>When</th></tr></thead>
+          <tbody data-draw='rivals'></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- DRAFTS -->
+  <section id='drafts' class='ff-sec' role='tabpanel' hidden>
+    <div class='ff-controls'><label for='draft-year'>Draft</label><select id='draft-year' class='dash-select' data-draw='draft-year' data-source='draft_picks' aria-label='Draft year'></select><label for='draft-hl'>Highlight</label><select id='draft-hl' class='dash-select' data-draw='draft-hl' data-source='managers' aria-label='Highlight a manager'></select></div>
+    <h2 id='board-h'>Draft board</h2>
+    <p class='ff-note'>Columns follow the first-round order; it's a snake draft, so read even rounds right to left. Keepers are included where the league kept them.</p>
+    <div class='ff-legend' id='pos-legend'><span><i class='ff-sw' data-pos='QB'></i>QB</span><span><i class='ff-sw' data-pos='RB'></i>RB</span><span><i class='ff-sw' data-pos='WR'></i>WR</span><span><i class='ff-sw' data-pos='TE'></i>TE</span><span><i class='ff-sw' data-pos='K'></i>K</span><span><i class='ff-sw' data-pos='DEF'></i>DEF</span><span><i class='ff-sw' data-pos='P'></i>P</span></div>
+    <div class='ff-scroll'><table class='ff-table ff-board' id='draft-board' data-draw='draft-board' data-source='draft_picks'></table></div>
+
+    <h2 id='dmp-h'>Every player a manager has drafted (<span data-draw='dmp-count' data-source='manager_players'>—</span>)</h2>
+    <div class='ff-controls'><label for='dmp-select'>Manager</label><select id='dmp-select' class='dash-select' data-draw='dmp-select' data-source='managers' aria-label='Manager'></select></div>
+    <p class='ff-note'>Most-picked first, down to players taken once: <span data-draw='dmp-summary' data-source='manager_players'>—</span> Years show the round each time. This list also appears on the manager's team page.</p>
+    <div class='ff-scroll ff-tall'>
+      <table class='ff-table' data-source='manager_players' data-row-key='pair'>
+        <thead><tr><th data-field='player'>Player</th><th data-field='position'>Pos</th><th data-field='times' class='num'>Times</th><th data-field='first_year'>First</th><th data-field='last_year'>Last</th><th data-field='best_round' class='num'>Earliest rd</th><th data-field='years'>Years (round)</th></tr></thead>
+        <tbody data-draw='dmp-table'></tbody>
+      </table>
+    </div>
+
+    <h2 id='player-h'>Look up a player</h2>
+    <p class='ff-note'>Type at least two letters of a name to see every time he was drafted.</p>
+    <div class='ff-controls'><label for='player-q'>Player</label><input id='player-q' class='ff-input' type='search' placeholder='e.g. Aaron Rodgers' autocomplete='off'></div>
+    <div class='ff-scroll'>
+      <table class='ff-table' data-source='draft_picks' data-row-key='year,overall'>
+        <thead><tr><th data-field='year'>Year</th><th data-field='player'>Player</th><th data-field='position'>Pos</th><th data-field='round' class='num'>Round</th><th data-field='overall' class='num'>Overall</th><th data-field='manager_name'>Drafted by</th><th data-field='team'>Team</th></tr></thead>
+        <tbody data-draw='player-results'></tbody>
+      </table>
+    </div>
+
+    <div class='ff-grid2'>
+      <div>
+        <h2 id='first-overall-h'>Every #1 overall pick</h2>
+        <table class='ff-table' data-source='first_overall' data-row-key='year'>
+          <thead><tr><th data-field='year'>Year</th><th data-field='manager_name'>Manager</th><th data-field='player'>Player</th><th data-field='finish' class='num'>Finish</th></tr></thead>
+          <tbody data-draw='first-overall'></tbody>
+        </table>
+      </div>
+      <div>
+        <h2 id='slot-h'>Does draft slot matter?</h2>
+        <p class='ff-note'>Slot = where a manager picked in round 1.</p>
+        <table class='ff-table' data-source='draft_slot' data-row-key='slot'>
+          <thead><tr><th data-field='slot' class='num'>Slot</th><th data-field='seasons' class='num'>Seasons</th><th data-field='titles' class='num'>Titles</th><th data-field='playoff_pct' class='num'>Made playoffs</th><th data-field='avg_finish' class='num'>Avg finish</th></tr></thead>
+          <tbody data-draw='slot'></tbody>
+        </table>
+      </div>
+    </div>
+    <div class='ff-grid2'>
+      <div>
+        <h2 id='loyalty-h'>Can't quit him</h2>
+        <p class='ff-note'>Same manager drafting the same player, most often (no K, DEF or P).</p>
+        <table class='ff-table' data-source='loyalty' data-row-key='pair'>
+          <thead><tr><th data-field='manager_name'>Manager</th><th data-field='player'>Player</th><th data-field='times' class='num'>Times</th><th data-field='years'>Years</th></tr></thead>
+          <tbody data-draw='loyalty'></tbody>
+        </table>
+      </div>
+      <div>
+        <h2 id='most-drafted-h'>Most-drafted players</h2>
+        <table class='ff-table' data-source='most_drafted' data-row-key='player'>
+          <thead><tr><th data-field='player'>Player</th><th data-field='times' class='num'>Times</th><th data-field='managers' class='num'>Managers</th><th data-field='span'>Years</th></tr></thead>
+          <tbody data-draw='most-drafted'></tbody>
+        </table>
+      </div>
+    </div>
+    <h2 id='r1mix-h'>First-round picks by position</h2>
+    <div class='ff-scroll'>
+      <table class='ff-table' data-source='r1_mix' data-row-key='manager'>
+        <thead><tr><th data-field='manager_name'>Manager</th><th data-field='QB' class='num'>QB</th><th data-field='RB' class='num'>RB</th><th data-field='WR' class='num'>WR</th><th data-field='TE' class='num'>TE</th><th data-field='total' class='num'>Total</th></tr></thead>
+        <tbody data-draw='r1mix'></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TEAM PAGES -->
+  <section id='teams' class='ff-sec' role='tabpanel' hidden>
+    <div class='ff-controls'><label for='team-select'>Manager</label><select id='team-select' class='dash-select' data-draw='team-select' data-source='managers' aria-label='Manager'></select></div>
+    <p class='ff-note'><span data-draw='team-names' data-source='managers' data-field='team_names'>—</span></p>
+    <div class='ff-tiles'>
+      <div class='ff-tile'><div class='ff-tile-label'>Record</div><div class='ff-tile-val'><span data-draw='tm-w' data-source='alltime' data-field='wins'>—</span>–<span data-draw='tm-l' data-source='alltime' data-field='losses'>—</span></div><div class='ff-tile-sub'><span data-draw='tm-yrs' data-source='alltime' data-field='seasons'>—</span> seasons played</div></div>
+      <div class='ff-tile'><div class='ff-tile-label'>Titles</div><div class='ff-tile-val' data-draw='tm-titles' data-source='alltime' data-field='titles'>—</div><div class='ff-tile-sub'><span data-draw='tm-finals' data-source='alltime' data-field='finals'>—</span> finals</div></div>
+      <div class='ff-tile'><div class='ff-tile-label'>Playoff trips</div><div class='ff-tile-val' data-draw='tm-apps' data-source='alltime' data-field='playoff_apps'>—</div><div class='ff-tile-sub'>playoff record <span data-draw='tm-pow' data-source='alltime' data-field='po_w'>—</span>–<span data-draw='tm-pol' data-source='alltime' data-field='po_l'>—</span></div></div>
+      <div class='ff-tile'><div class='ff-tile-label'>Average finish</div><div class='ff-tile-val' data-draw='tm-avg' data-source='alltime' data-field='avg_finish'>—</div><div class='ff-tile-sub'>best: <span data-draw='tm-best' data-source='alltime' data-field='best_finish'>—</span></div></div>
+      <div class='ff-tile'><div class='ff-tile-label'>Points per game</div><div class='ff-tile-val' data-draw='tm-ppg' data-source='alltime' data-field='pf_per_game'>—</div><div class='ff-tile-sub'>allowed <span data-draw='tm-papg' data-source='alltime' data-field='pa_per_game'>—</span></div></div>
+    </div>
+    <h2 id='team-seasons-h'>Season by season</h2>
+    <div class='ff-scroll'>
+      <table class='ff-table' data-source='seasons' data-row-key='year,manager'>
+        <thead><tr><th data-field='year'>Year</th><th data-field='team'>Team</th><th data-field='wins' class='num'>W</th><th data-field='losses' class='num'>L</th><th data-field='pf' class='num'>PF</th><th data-field='pa' class='num'>PA</th><th data-field='reg_rank' class='num'>Rk</th><th data-field='playoff_seed' class='num'>Seed</th><th data-field='playoff_result'>Playoffs</th><th data-field='final_place' class='num'>Final</th><th data-field='first_pick_player'>First pick</th></tr></thead>
+        <tbody data-draw='team-seasons'></tbody>
+      </table>
+    </div>
+    <h2 id='team-chart-h'>Final standing by season</h2>
+    <div class='ff-chart' id='team-chart' data-draw='team-chart' data-source='seasons'></div>
+    <h2 id='team-picks-h'>Draft picks over time</h2>
+    <p class='ff-note'>Each column is a draft; each row is a round.</p>
+    <div class='ff-scroll'><table class='ff-table ff-board' id='team-picks' data-draw='team-picks' data-source='draft_picks'></table></div>
+    <h2 id='team-players-h'>Every player they've drafted (<span data-draw='team-players-count' data-source='manager_players'>—</span>)</h2>
+    <p class='ff-note'>Most-picked first. Years show the round each time.</p>
+    <div class='ff-scroll ff-tall'>
+      <table class='ff-table' data-source='manager_players' data-row-key='pair'>
+        <thead><tr><th data-field='player'>Player</th><th data-field='position'>Pos</th><th data-field='times' class='num'>Times</th><th data-field='first_year'>First</th><th data-field='last_year'>Last</th><th data-field='best_round' class='num'>Earliest rd</th><th data-field='years'>Years (round)</th></tr></thead>
+        <tbody data-draw='team-players'></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- FUN -->
+  <section id='fun' class='ff-sec' role='tabpanel' hidden>
+    <div class='ff-grid2'>
+      <div>
+        <h2 id='snubbed-h'>Snubbed</h2>
+        <p class='ff-note'>A top-3 scoring team that missed the playoffs or went out in the first round.</p>
+        <table class='ff-table' data-source='snubbed' data-row-key='year,manager'>
+          <thead><tr><th data-field='year'>Year</th><th data-field='manager_name'>Manager</th><th data-field='pf_rank' class='num'>PF rank</th><th data-field='wins' class='num'>W</th><th data-field='losses' class='num'>L</th><th data-field='playoff_result'>Result</th></tr></thead>
+          <tbody data-draw='snubbed'></tbody>
+        </table>
+      </div>
+      <div>
+        <h2 id='pa-h'>Most points against, each season</h2>
+        <table class='ff-table' data-source='most_pa' data-row-key='year'>
+          <thead><tr><th data-field='year'>Year</th><th data-field='manager_name'>Manager</th><th data-field='pa' class='num'>PA</th><th data-field='wins' class='num'>W</th><th data-field='losses' class='num'>L</th><th data-field='playoff_result'>Result</th></tr></thead>
+          <tbody data-draw='most-pa'></tbody>
+        </table>
+      </div>
+    </div>
+    <h2 id='luck-h'>Luck index</h2>
+    <p class='ff-note'>Scoring rank minus record rank in a season. Positive: the record beat the points. Negative: scored plenty, won little.</p>
+    <div class='ff-grid2'>
+      <div>
+        <h3>Luckiest seasons</h3>
+        <table class='ff-table' data-source='luck' data-row-key='year,manager'>
+          <thead><tr><th data-field='year'>Year</th><th data-field='manager_name'>Manager</th><th data-field='pf_rank' class='num'>PF rank</th><th data-field='record_rank' class='num'>Record rank</th><th data-field='swing' class='num'>Swing</th></tr></thead>
+          <tbody data-draw='luckiest'></tbody>
+        </table>
+      </div>
+      <div>
+        <h3>Unluckiest seasons</h3>
+        <table class='ff-table' data-source='luck' data-row-key='year,manager'>
+          <thead><tr><th data-field='year'>Year</th><th data-field='manager_name'>Manager</th><th data-field='pf_rank' class='num'>PF rank</th><th data-field='record_rank' class='num'>Record rank</th><th data-field='swing' class='num'>Swing</th></tr></thead>
+          <tbody data-draw='unluckiest'></tbody>
+        </table>
+      </div>
+    </div>
+    <h2 id='streaks-h'>Streaks and droughts</h2>
+    <p class='ff-note'>Through <span data-yr='last'>2025</span>. Current managers first.</p>
+    <div class='ff-scroll'>
+      <table class='ff-table' data-source='streaks' data-row-key='manager'>
+        <thead><tr><th data-field='manager_name'>Manager</th><th data-field='longest_streak' class='num'>Longest playoff streak</th><th data-field='streak_end'>Ended</th><th data-field='miss_streak' class='num'>Current misses</th><th data-field='last_title'>Last title</th><th data-field='since_title' class='num'>Seasons since</th></tr></thead>
+        <tbody data-draw='streaks'></tbody>
+      </table>
+    </div>
+    <h2 id='records-h'>League record book</h2>
+    <p class='ff-note'>The league site's record for each season, 2011–2024, plus ESPN seasons (2026 on) from box scores. 2025 records weren't available.</p>
+    <div class='ff-grid2'>
+      <div>
+        <h3>Most points in a season</h3>
+        <table class='ff-table' data-source='records' data-row-key='id'>
+          <thead><tr><th data-field='year'>Year</th><th data-field='manager_name'>Manager</th><th data-field='team'>Team</th><th data-field='pts' class='num'>Pts</th></tr></thead>
+          <tbody data-draw='rec-season'></tbody>
+        </table>
+      </div>
+      <div>
+        <h3>Most team points in a week</h3>
+        <table class='ff-table' data-source='records' data-row-key='id'>
+          <thead><tr><th data-field='year'>Year</th><th data-field='week' class='num'>Wk</th><th data-field='manager_name'>Manager</th><th data-field='pts' class='num'>Pts</th></tr></thead>
+          <tbody data-draw='rec-teamweek'></tbody>
+        </table>
+      </div>
+    </div>
+    <h3>Best single-player week</h3>
+    <div class='ff-scroll'>
+      <table class='ff-table' data-source='records' data-row-key='id'>
+        <thead><tr><th data-field='year'>Year</th><th data-field='week' class='num'>Wk</th><th data-field='player'>Player</th><th data-field='manager_name'>Manager</th><th data-field='pts' class='num'>Pts</th></tr></thead>
+        <tbody data-draw='rec-playerweek'></tbody>
+      </table>
+    </div>
+  </section>
+
+  <details class='ff-foot' id='notes'>
+    <summary>How this was put together</summary>
+    <ul>
+      <li>2011–2024 standings and final placements come from the NFL.com league history screens. 2025 records are worked out from the Thanksgiving and Week 14 newsletters (they balance to 78 wins and 78 losses); only the top three teams' 2025 points are known. 2026 on comes from ESPN, refreshed every Tuesday morning.</li>
+      <li>Teams are grouped by manager: the Smiths include thelawyer2227 and Saving Private Ryan; Warriors of Love counts for Dillon through 2020 and Jack R from 2021; 2012 DaBestFantasyTeam counts for Nick, 2013 e-LEMON-ators for Eddy, and Nerds united for Faisal.</li>
+      <li>Playoffs: 6 teams except 2014 (8). Byes went to the division winners in 2016, 2018 and 2023, and to the two best records in 2017 and 2019; in the other years those were the same two teams. In 2019 the division winners were seeded 3–4, and that year's first-round pairings are the one inferred piece. Every derived bracket matches the league's final placements.</li>
+      <li>Draft boards come from the league's draft exports (2011–2024), the 2025 draft sheet and ESPN's 2026 draft recap.</li>
+      <li>Current-season detail comes from ESPN box scores (each update checks every team's wins and points against ESPN's standings). Win probabilities: each team's best lineup by ESPN projections, simulated 20,000 times using how far ESPN projections have missed by position. 2010 had eight teams: Sawyer, Coombs, Eddy, Ethan T, Ryan, Garrett (Gary on NFL.com), Faisal and Brandon. Coombs won; no other 2010 results were kept, so 2010 counts toward seasons played, titles and playoff trips but not records, percentages or average finish.</li>
+    </ul>
+  </details>
+</div>
+<script src='assets/calcs.js'></script>
+<script src='assets/app.js'></script>
+<script src='assets/s2026.js'></script>
+<script src='assets/predict.js'></script>
+</body>
+</html>

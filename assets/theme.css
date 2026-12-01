@@ -1,0 +1,48 @@
+:root {
+  --font-anthropic-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-anthropic-serif: Georgia, 'Times New Roman', serif;
+  --color-bg: #fbfaf7;
+  --color-panel: #ffffff;
+  --color-fg: #1f1e1c;
+  --color-fg-muted: #6b6862;
+  --color-border-line: #e3e0d9;
+  --color-ok: #2e8b57;
+  --color-bad: #c0392b;
+  --cds-text-secondary: #6b6862;
+  --cds-surface-popover: #ffffff;
+  --cds-border: #d8d4cb;
+  --cds-shadow-popover: 0 4px 16px rgba(0, 0, 0, 0.12);
+  --cds-chart-grid: #ece9e2;
+  --cds-chart-reference: #9a958c;
+  --cds-font-size-caption: 12.5px;
+  --cds-font-size-body: 14px;
+  --cds-font-size-heading: 18px;
+  --cds-font-size-title: 28px;
+  --cds-font-weight-medium: 600;
+  --cds-gap-xs: 6px; --cds-gap-sm: 10px; --cds-gap-md: 16px; --cds-gap-lg: 24px; --cds-gap-xl: 36px;
+  --cds-pad-xs: 4px; --cds-pad-sm: 8px; --cds-pad-md: 12px; --cds-pad-lg: 16px;
+  --cds-radius: 8px;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #1c1b19; --color-panel: #242320; --color-fg: #eceae4; --color-fg-muted: #a39f96;
+    --color-border-line: #3a3833; --color-ok: #4fb57b; --color-bad: #e5675a;
+    --cds-text-secondary: #a39f96; --cds-surface-popover: #2b2a26; --cds-border: #45423c;
+    --cds-chart-grid: #33312c; --cds-chart-reference: #7d786f;
+  }
+}
+html { background: var(--color-bg); }
+body { margin: 0; padding: 28px 20px 60px; font-size: var(--cds-font-size-body); line-height: 1.45; }
+.ff { max-width: 1200px; margin: 0 auto; }
+.dash-select { font: inherit; padding: var(--cds-pad-xs) var(--cds-pad-sm); border: 1px solid var(--color-border-line);
+  border-radius: var(--cds-radius); background: var(--color-panel); color: var(--color-fg); max-width: 100%; }
+.dash-skeleton { opacity: 0.45; }
+[hidden] { display: none !important; }
+/* win probabilities */
+.ff-pred td.ff-fav { font-weight: var(--cds-font-weight-medium); }
+.ff-pred td.ff-bar-cell { width: 34%; min-width: 140px; vertical-align: middle; }
+.ff-wpbar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--color-border-line); }
+.ff-wpbar .l { background: var(--color-ok); }
+.ff-wpbar .r { background: color-mix(in srgb, var(--color-fg-muted) 55%, transparent); }
+.ff-table td.ff-upset { color: var(--color-bad); font-weight: var(--cds-font-weight-medium); }

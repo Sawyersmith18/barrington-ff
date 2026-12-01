@@ -1,0 +1,458 @@
+// Drawings, tabs and controls.
+const ff = (window.ff = {});
+ff.POS = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF', 'P'];
+ff.posColor = (p) => dash.colors[Math.max(0, ff.POS.indexOf(p)) % dash.colors.length];
+ff.n2 = (v) => (v == null ? null : d3.format(',.2f')(v));
+ff.p3 = (v) => (v == null ? null : d3.format('.3f')(v).replace('0.', '.'));
+ff.s3 = (v) => (v == null ? null : d3.format('+.3f')(v).replace('0.', '.'));
+ff.pc = (v) => (v == null ? null : `${v}%`);
+ff.state = (ids) => {
+  const s = ids.map((id) => dash.data(id).status);
+  if (s.some((x) => x === 'error' || x === 'missing')) return 'error';
+  if (s.every((x) => x === 'ok')) return 'ok';
+  if (s.includes('loading')) return 'loading';
+  return 'wait';
+};
+ff.rows = (id) => {
+  const d = dash.data(id);
+  return d.status === 'ok' && Array.isArray(d.data) ? d.data : [];
+};
+ff.param = (k, dflt) => {
+  const v = dash.params()[k];
+  return v == null || v === '' ? dflt : v;
+};
+ff.tr = (key, cells, cls) => {
+  const tr = document.createElement('tr');
+  tr.dataset.key = key.map((k) => encodeURIComponent(String(k))).join(',');
+  if (cls) tr.className = cls;
+  for (const c of cells) {
+    const [v, k] = Array.isArray(c) ? c : [c, ''];
+    const td = document.createElement('td');
+    td.textContent = v == null || v === '' ? '—' : String(v);
+    if (k) td.className = k;
+    tr.append(td);
+  }
+  return tr;
+};
+ff.body = (tb, ids, build) => {
+  const st = ff.state(ids);
+  tb.classList.toggle('dash-skeleton', st === 'loading');
+  if (st !== 'ok') {
+    tb.replaceChildren();
+    if (st === 'error') {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 20; td.className = 'ff-err'; td.textContent = 'This table didn’t load.';
+      tr.append(td); tb.append(tr);
+    }
+    return;
+  }
+  tb.replaceChildren(...build());
+};
+ff.text = (el, ids, fn) => {
+  const st = ff.state(ids);
+  el.classList.toggle('dash-skeleton', st === 'loading');
+  let v = null;
+  if (st === 'ok') v = fn();
+  el.textContent = v == null || v === '' ? '—' : String(v);
+};
+ff.final2025 = () => ff.rows('playoff_games').find((g) => g.year === FF_META.last_complete && g.round === 'F');
+ff.ov = () => ff.rows('overview')[0] || {};
+ff.at = (m) => ff.rows('alltime').find((r) => r.manager === m);
+ff.ROUND_ORDER = { R1: 0, SF: 1, F: 2, '3rd': 3 };
+
+// ---- headline ----
+dash.draw('lede-champ', (el) => ff.text(el, ['playoff_games'], () => ff.final2025()?.winner_name));
+dash.draw('lede-ws', (el) => ff.text(el, ['playoff_games'], () => ff.final2025()?.winner_score));
+dash.draw('lede-ls', (el) => ff.text(el, ['playoff_games'], () => ff.final2025()?.loser_score));
+dash.draw('lede-ru', (el) => ff.text(el, ['playoff_games'], () => ff.final2025()?.loser_name));
+dash.draw('lede-leader', (el) => ff.text(el, ['overview'], () => ff.ov().leader_2026_name));
+dash.draw('lede-leader-w', (el) => ff.text(el, ['overview'], () => ff.ov().leader_2026_w));
+dash.draw('lede-leader-l', (el) => ff.text(el, ['overview'], () => ff.ov().leader_2026_l));
+dash.draw('t-seasons', (el) => ff.text(el, ['overview'], () => ff.ov().seasons_done));
+dash.draw('t-champs', (el) => ff.text(el, ['overview'], () => ff.ov().champions_count));
+dash.draw('t-mt', (el) => ff.text(el, ['overview'], () => ff.ov().most_titles));
+dash.draw('t-mt-name', (el) => ff.text(el, ['overview'], () => ff.ov().most_titles_name));
+dash.draw('t-bp', (el) => ff.text(el, ['overview'], () => ff.p3(ff.ov().best_pct)));
+dash.draw('t-bp-name', (el) => ff.text(el, ['overview'], () => ff.ov().best_pct_name));
+dash.draw('t-ap', (el) => ff.text(el, ['overview'], () => ff.ov().most_apps));
+dash.draw('t-ap-name', (el) => ff.text(el, ['overview'], () => ff.ov().most_apps_name));
+
+// ---- overview ----
+dash.draw('champs', (tb) => ff.body(tb, ['champions'], () => ff.rows('champions')
+  .map((c) => ff.tr([c.year], [c.year, c.manager_name, c.team, [c.seed, 'num'], c.record,
+    c.runner_up, [c.runner_up_seed, 'num'], [c.score, 'num'], [c.opp_score, 'num']]))));
+
+dash.draw('finish-grid', (table) => {
+  const st = ff.state(['seasons', 'alltime']);
+  table.classList.toggle('dash-skeleton', st === 'loading');
+  if (st !== 'ok') { table.replaceChildren(); return; }
+  const seasons = ff.rows('seasons');
+  const years = [...new Set(seasons.map((r) => r.year))].sort();
+  const order = ff.rows('alltime');
+  const head = document.createElement('thead');
+  const hr = document.createElement('tr');
+  const th0 = document.createElement('th'); th0.textContent = 'Manager'; hr.append(th0);
+  for (const y of years) { const th = document.createElement('th'); th.textContent = '’' + String(y).slice(2); th.className = 'ff-fin'; th.title = String(y); hr.append(th); }
+  head.append(hr);
+  const body = document.createElement('tbody');
+  let sep = false;
+  for (const a of order) {
+    const tr = document.createElement('tr');
+    if (a.status !== 'current') { tr.className = 'ff-former' + (sep ? '' : ' ff-sep'); sep = true; }
+    const td0 = document.createElement('td'); td0.textContent = a.manager_name; tr.append(td0);
+    for (const y of years) {
+      const r = seasons.find((s) => s.year === y && s.manager === a.manager);
+      const td = document.createElement('td');
+      td.className = 'ff-fin';
+      if (r) {
+        td.dataset.source = 'seasons';
+        td.dataset.where = `year=${y}&manager=${encodeURIComponent(a.manager)}`;
+        if (r.in_progress) { td.classList.add('now'); td.textContent = `${r.wins}–${r.losses}`; }
+        else if (r.final_place == null) { td.textContent = '?'; td.title = `${y}: played; final place not on record`; }
+        else {
+          td.dataset.field = 'final_place';
+          td.textContent = String(r.final_place);
+          if (r.final_place === 1) td.classList.add('p1');
+          else if (r.final_place === 2) td.classList.add('p2');
+          else if (r.made_playoffs && r.final_place <= 4) td.classList.add('p3');
+          else if (r.made_playoffs) td.classList.add('po');
+          if (r.final_place === r.league_size) td.classList.add('last');
+        }
+      }
+      tr.append(td);
+    }
+    body.append(tr);
+  }
+  table.replaceChildren(head, body);
+});
+
+dash.draw('now-2026', (tb) => ff.body(tb, ['seasons'], () => ff.rows('seasons').filter((r) => r.in_progress)
+  .sort((a, b) => b.wins - a.wins || b.pf - a.pf)
+  .map((r) => ff.tr([r.year, r.manager], [r.manager_name, r.team, r.division, [r.wins, 'num'], [r.losses, 'num'],
+    [ff.n2(r.pf), 'num'], [ff.n2(r.pa), 'num'], [ff.n2(r.pf_per_game), 'num']]))));
+
+// ---- seasons ----
+dash.draw('season-select', (sel) => {
+  const years = ff.rows('formats').map((r) => r.year).sort((a, b) => b - a);
+  sel.replaceChildren(...years.map((y) => new Option(y === FF_META.season && FF_META.in_progress ? `${y} (in progress)` : String(y), String(y))));
+  sel.value = String(ff.param('season', FF_META.last_complete));
+  sel.onchange = () => dash.setParams({ season: Number(sel.value) });
+});
+dash.draw('season-format', (el) => ff.text(el, ['formats'], () => {
+  const f = ff.rows('formats').find((r) => r.year === Number(ff.param('season', FF_META.last_complete)));
+  if (!f) return null;
+  if (f.games == null) return `${f.teams} teams · ${f.source}`;
+  const parts = [`${f.teams} teams`, `${f.games} regular-season games${f.in_progress ? ' so far' : ''}`, `${f.playoff_teams}-team playoff`];
+  if (f.bye_rule && f.bye_rule !== 'newsletter') parts.push(`byes: ${f.bye_rule}`);
+  parts.push(`source: ${f.source}`);
+  return parts.join(' · ');
+}));
+dash.draw('season-table', (tb) => ff.body(tb, ['seasons'], () => {
+  const y = Number(ff.param('season', FF_META.last_complete));
+  return ff.rows('seasons').filter((r) => r.year === y)
+    .sort((a, b) => (a.reg_rank ?? 99) - (b.reg_rank ?? 99) || b.wins - a.wins || (b.pf ?? 0) - (a.pf ?? 0))
+    .map((r) => ff.tr([r.year, r.manager], [[r.reg_rank, 'num'], r.manager_name, r.team, r.division, [r.wins, 'num'], [r.losses, 'num'],
+      [ff.n2(r.pf), 'num'], [ff.n2(r.pa), 'num'], [ff.n2(r.pf_per_game), 'num'], [r.playoff_seed, 'num'], r.playoff_result, [r.final_place, 'num']]));
+}));
+dash.draw('season-games', (tb) => ff.body(tb, ['playoff_games'], () => {
+  const y = Number(ff.param('season', FF_META.last_complete));
+  return ff.rows('playoff_games').filter((g) => g.year === y)
+    .sort((a, b) => ff.ROUND_ORDER[a.round] - ff.ROUND_ORDER[b.round] || a.winner_seed - b.winner_seed)
+    .map((g) => ff.tr([g.year, g.round, g.winner], [g.round_name, g.winner_name, [g.winner_seed, 'num'], g.loser_name, [g.loser_seed, 'num'],
+      [g.winner_score, 'num'], [g.loser_score, 'num'], [g.note, 'muted']]));
+}));
+dash.onData(() => {
+  const show = Number(ff.param('season', FF_META.last_complete)) === 2025;
+  document.querySelectorAll('#cons-wrap').forEach((el) => { el.hidden = !show; });
+});
+dash.draw('season-cons', (tb) => ff.body(tb, ['placement_2025'], () => ff.rows('placement_2025')
+  .map((g) => ff.tr([g.id], [g.game, g.winner_name, g.loser_name, [g.winner_score, 'num'], [g.loser_score, 'num']]))));
+
+// ---- all-time ----
+const ffStatusRows = (rows) => {
+  let sep = false;
+  return (r) => {
+    if (r.status === 'current') return '';
+    const c = 'ff-former' + (sep ? '' : ' ff-sep'); sep = true; return c;
+  };
+};
+dash.draw('alltime-table', (tb) => ff.body(tb, ['alltime'], () => {
+  const cls = ffStatusRows();
+  return ff.rows('alltime').map((r) => ff.tr([r.manager], [r.manager_name, [r.seasons, 'num'], [r.wins, 'num'], [r.losses, 'num'],
+    [ff.p3(r.win_pct), 'num'], [ff.n2(r.pf), 'num'], [ff.n2(r.pa), 'num'], [ff.n2(r.pf_per_game), 'num'], [ff.n2(r.pa_per_game), 'num'],
+    [r.titles, 'num'], [r.finals, 'num'], [r.playoff_apps, 'num'], [ff.n2(r.avg_finish), 'num'], [r.reg_titles, 'num'],
+    [r.now_w, 'num'], [r.now_l, 'num']], cls(r)));
+}));
+
+dash.draw('winpct-chart', (el) => {
+  const st = ff.state(['alltime']);
+  el.classList.toggle('dash-skeleton', st === 'loading');
+  if (st !== 'ok') { el.replaceChildren(); if (st === 'error') { const p = document.createElement('p'); p.className = 'ff-err'; p.textContent = 'This chart didn’t load.'; el.append(p); } return; }
+  const rows = ff.rows('alltime').filter((r) => r.status === 'current').sort((a, b) => b.win_pct - a.win_pct);
+  const W = Math.max(280, el.clientWidth || 600);
+  const rowH = 26, top = 8, bottom = 22;
+  const svg = d3.create('svg').attr('width', W).attr('height', top + rows.length * rowH + bottom)
+    .attr('role', 'img').attr('aria-label', 'Bar chart of all-time regular-season win percentage for each current manager');
+  const meas = svg.append('g');
+  el.replaceChildren(svg.node());
+  let left = 60;
+  rows.forEach((r) => { const t = meas.append('text').text(r.manager_name); left = Math.max(left, t.node().getComputedTextLength() + 12); });
+  meas.remove();
+  const right = 46;
+  const x = d3.scaleLinear().domain([0, Math.max(0.75, d3.max(rows, (r) => r.win_pct))]).range([left, W - right]);
+  const y = (i) => top + i * rowH;
+  svg.append('line').attr('x1', x(0.5)).attr('x2', x(0.5)).attr('y1', top - 4).attr('y2', y(rows.length))
+    .style('stroke', 'var(--cds-chart-reference)').style('stroke-dasharray', '3 3');
+  svg.append('text').attr('x', x(0.5)).attr('y', y(rows.length) + 14).attr('text-anchor', 'middle').text('.500');
+  const tip = document.createElement('div'); tip.className = 'ff-tip'; tip.hidden = true; el.append(tip);
+  const g = svg.selectAll('g.bar').data(rows).join('g').attr('class', 'bar').attr('transform', (d, i) => `translate(0,${y(i)})`);
+  g.append('text').attr('x', left - 8).attr('y', rowH / 2).attr('dy', '0.35em').attr('text-anchor', 'end').text((d) => d.manager_name);
+  g.append('rect').attr('x', x(0)).attr('y', 4).attr('height', rowH - 8).attr('width', (d) => Math.max(1, x(d.win_pct) - x(0)))
+    .attr('rx', 2).style('fill', dash.colors[0]);
+  g.append('text').attr('class', 'ff-val').attr('x', (d) => x(d.win_pct) + 4).attr('y', rowH / 2).attr('dy', '0.35em').text((d) => ff.p3(d.win_pct));
+  g.append('rect').attr('x', 0).attr('y', 0).attr('width', W).attr('height', rowH).style('fill', 'transparent')
+    .on('pointermove', (ev, d) => {
+      tip.hidden = false;
+      tip.textContent = `${d.manager_name}: ${d.wins}–${d.losses} over ${d.stat_seasons} seasons with records, ${d.titles} title${d.titles === 1 ? '' : 's'}`;
+      const [mx, my] = d3.pointer(ev, el);
+      tip.style.left = `${Math.min(mx + 12, el.clientWidth - tip.offsetWidth - 4)}px`;
+      tip.style.top = `${my + 12}px`;
+    })
+    .on('pointerleave', () => { tip.hidden = true; });
+});
+
+// ---- playoffs ----
+dash.draw('po-table', (tb) => ff.body(tb, ['alltime'], () => {
+  const cls = ffStatusRows();
+  return ff.rows('alltime').map((r) => ff.tr([r.manager], [r.manager_name, [r.playoff_apps, 'num'], [r.byes, 'num'],
+    [r.r1_w, 'num'], [r.r1_l, 'num'], [r.sf_w, 'num'], [r.sf_l, 'num'], [r.f_w, 'num'], [r.f_l, 'num'], [r.third_w, 'num'], [r.third_l, 'num'],
+    [r.po_w, 'num'], [r.po_l, 'num'], [ff.p3(r.po_pct), 'num'], [ff.s3(r.clutch), 'num']], cls(r)));
+}));
+dash.draw('seeds', (tb) => ff.body(tb, ['seed_outcomes'], () => ff.rows('seed_outcomes')
+  .map((r) => ff.tr([r.seed], [[r.seed, 'num'], [r.times, 'num'], [r.semis, 'num'], [r.finals, 'num'], [r.titles, 'num']]))));
+dash.draw('upsets', (tb) => ff.body(tb, ['upsets'], () => ff.rows('upsets')
+  .map((r) => ff.tr([r.round], [r.round_name, [r.games, 'num'], [r.upsets, 'num'], [ff.pc(r.upset_pct), 'num']]))));
+dash.draw('big-upsets', (tb) => ff.body(tb, ['playoff_games'], () => ff.rows('playoff_games')
+  .filter((g) => g.upset && g.round !== '3rd').sort((a, b) => b.seed_gap - a.seed_gap || a.year - b.year).slice(0, 10)
+  .map((g) => ff.tr([g.year, g.round, g.winner], [g.year, g.round_name, g.winner_name, [g.winner_seed, 'num'], g.loser_name, [g.loser_seed, 'num'], g.loser_record]))));
+dash.draw('kings', (tb) => ff.body(tb, ['seasons'], () => ff.rows('seasons').filter((r) => r.reg_rank === 1 && !r.in_progress)
+  .sort((a, b) => a.year - b.year)
+  .map((r) => ff.tr([r.year, r.manager], [r.year, r.manager_name, [r.wins, 'num'], [r.losses, 'num'], r.playoff_result]))));
+dash.draw('rivals', (tb) => ff.body(tb, ['rivalries'], () => ff.rows('rivalries')
+  .map((r) => ff.tr([r.pair], [r.pair, [r.meetings, 'num'], [r.a_wins, 'num'], [r.b_wins, 'num'], [r.years, 'muted']]))));
+
+// ---- drafts ----
+document.querySelectorAll('#pos-legend [data-pos]').forEach((sw) => { sw.style.backgroundColor = ff.posColor(sw.dataset.pos); });
+dash.draw('draft-year', (sel) => {
+  const years = [...new Set(ff.rows('draft_picks').map((p) => p.year))].sort((a, b) => b - a);
+  sel.replaceChildren(...years.map((y) => new Option(String(y), String(y))));
+  sel.value = String(ff.param('dyear', FF_META.latest_draft));
+  sel.onchange = () => dash.setParams({ dyear: Number(sel.value) });
+});
+ff.pickCell = (p) => {
+  const td = document.createElement('td');
+  if (!p) return td;
+  td.dataset.source = 'draft_picks';
+  td.dataset.field = 'player';
+  td.dataset.where = `year=${p.year}&overall=${p.overall}`;
+  td.style.borderLeftColor = ff.posColor(p.position);
+  if (p.manager === ff.param('hl', '')) td.classList.add('hl');
+  const a = document.createElement('div'); a.className = 'ff-pick'; a.textContent = p.player;
+  const b = document.createElement('div'); b.className = 'ff-pick-pos';
+  b.textContent = [p.position, p.nfl_team, `#${p.overall}`].filter(Boolean).join(' · ');
+  td.title = `${p.player}: round ${p.round}, pick ${p.pick_in_round} (#${p.overall} overall)`;
+  td.append(a, b);
+  return td;
+};
+dash.draw('draft-board', (table) => {
+  const st = ff.state(['draft_picks']);
+  table.classList.toggle('dash-skeleton', st === 'loading');
+  if (st !== 'ok') { table.replaceChildren(); return; }
+  const y = Number(ff.param('dyear', FF_META.latest_draft));
+  const ps = ff.rows('draft_picks').filter((p) => p.year === y);
+  const order = ps.filter((p) => p.round === 1).sort((a, b) => a.pick_in_round - b.pick_in_round);
+  const head = document.createElement('thead'); const hr = document.createElement('tr');
+  const th0 = document.createElement('th'); th0.textContent = 'Rd'; hr.append(th0);
+  for (const p of order) {
+    const th = document.createElement('th');
+    const a = document.createElement('div'); a.textContent = p.manager_name;
+    const b = document.createElement('div'); b.className = 'ff-pick-pos'; b.textContent = p.team;
+    th.append(a, b); hr.append(th);
+  }
+  head.append(hr);
+  const body = document.createElement('tbody');
+  const maxR = d3.max(ps, (p) => p.round) || 0;
+  for (let r = 1; r <= maxR; r++) {
+    const tr = document.createElement('tr');
+    const td0 = document.createElement('td'); td0.className = 'ff-rd'; td0.textContent = String(r); tr.append(td0);
+    for (const o of order) tr.append(ff.pickCell(ps.find((p) => p.round === r && p.manager === o.manager)));
+    body.append(tr);
+  }
+  table.replaceChildren(head, body);
+});
+document.querySelectorAll('#player-q').forEach((inp) => {
+  let t = null;
+  inp.addEventListener('input', () => {
+    clearTimeout(t);
+    t = setTimeout(() => dash.setParams({ q: inp.value.trim() }), 250);
+  });
+});
+dash.draw('player-results', (tb) => ff.body(tb, ['draft_picks'], () => {
+  const q = String(ff.param('q', '')).toLowerCase();
+  if (q.length < 2) return [];
+  return ff.rows('draft_picks').filter((p) => p.player.toLowerCase().includes(q))
+    .sort((a, b) => a.player.localeCompare(b.player) || a.year - b.year).slice(0, 200)
+    .map((p) => ff.tr([p.year, p.overall], [p.year, p.player, p.position, [p.round, 'num'], [p.overall, 'num'], p.manager_name, p.team]));
+}));
+dash.draw('first-overall', (tb) => ff.body(tb, ['first_overall'], () => ff.rows('first_overall')
+  .map((r) => ff.tr([r.year], [r.year, r.manager_name, r.player, [r.finish, 'num']]))));
+dash.draw('slot', (tb) => ff.body(tb, ['draft_slot'], () => ff.rows('draft_slot')
+  .map((r) => ff.tr([r.slot], [[r.slot, 'num'], [r.seasons, 'num'], [r.titles, 'num'], [ff.pc(r.playoff_pct), 'num'], [ff.n2(r.avg_finish), 'num']]))));
+dash.draw('loyalty', (tb) => ff.body(tb, ['loyalty'], () => ff.rows('loyalty').slice(0, 15)
+  .map((r) => ff.tr([r.pair], [r.manager_name, r.player, [r.times, 'num'], [r.years, 'muted']]))));
+dash.draw('most-drafted', (tb) => ff.body(tb, ['most_drafted'], () => ff.rows('most_drafted')
+  .map((r) => ff.tr([r.player], [r.player, [r.times, 'num'], [r.managers, 'num'], [r.span, 'muted']]))));
+dash.draw('r1mix', (tb) => ff.body(tb, ['r1_mix'], () => {
+  const cls = ffStatusRows();
+  return ff.rows('r1_mix').map((r) => ff.tr([r.manager], [r.manager_name, [r.QB, 'num'], [r.RB, 'num'], [r.WR, 'num'], [r.TE, 'num'], [r.total, 'num']], cls(r)));
+}));
+
+// ---- team pages ----
+ff.mgr = () => ff.param('mgr', 'Sawyer');
+dash.draw('team-select', (sel) => {
+  const ms = [...ff.rows('managers')].sort((a, b) => (a.status === b.status ? a.manager_name.localeCompare(b.manager_name) : a.status === 'current' ? -1 : 1));
+  sel.replaceChildren(...ms.map((m) => new Option(m.status === 'current' ? m.manager_name : `${m.manager_name} (former)`, m.manager)));
+  sel.value = ff.mgr();
+  sel.onchange = () => dash.setParams({ mgr: sel.value });
+});
+dash.draw('team-names', (el) => {
+  el.dataset.where = `manager=${encodeURIComponent(ff.mgr())}`;
+  ff.text(el, ['managers'], () => ff.rows('managers').find((m) => m.manager === ff.mgr())?.team_names);
+});
+const ffTile = (name, field, fmt) => dash.draw(name, (el) => {
+  el.dataset.where = `manager=${encodeURIComponent(ff.mgr())}`;
+  ff.text(el, ['alltime'], () => { const r = ff.at(ff.mgr()); return r ? (fmt ? fmt(r[field]) : r[field]) : null; });
+});
+ffTile('tm-w', 'wins'); ffTile('tm-l', 'losses'); ffTile('tm-yrs', 'seasons');
+ffTile('tm-titles', 'titles'); ffTile('tm-finals', 'finals');
+ffTile('tm-apps', 'playoff_apps'); ffTile('tm-pow', 'po_w'); ffTile('tm-pol', 'po_l');
+ffTile('tm-avg', 'avg_finish', ff.n2); ffTile('tm-best', 'best_finish');
+ffTile('tm-ppg', 'pf_per_game', ff.n2); ffTile('tm-papg', 'pa_per_game', ff.n2);
+dash.draw('team-seasons', (tb) => ff.body(tb, ['seasons'], () => ff.rows('seasons').filter((r) => r.manager === ff.mgr())
+  .sort((a, b) => b.year - a.year)
+  .map((r) => ff.tr([r.year, r.manager], [r.year, r.team, [r.wins, 'num'], [r.losses, 'num'], [ff.n2(r.pf), 'num'], [ff.n2(r.pa), 'num'],
+    [r.reg_rank, 'num'], [r.playoff_seed, 'num'], r.playoff_result, [r.final_place, 'num'], [r.first_pick_player, 'muted']]))));
+
+dash.draw('team-chart', (el) => {
+  const st = ff.state(['seasons']);
+  el.classList.toggle('dash-skeleton', st === 'loading');
+  if (st !== 'ok') { el.replaceChildren(); if (st === 'error') { const p = document.createElement('p'); p.className = 'ff-err'; p.textContent = 'This chart didn’t load.'; el.append(p); } return; }
+  const all = ff.rows('seasons');
+  const rs = all.filter((r) => r.manager === ff.mgr() && !r.in_progress && r.final_place != null).sort((a, b) => a.year - b.year);
+  const years = [...new Set(all.filter((r) => !r.in_progress).map((r) => r.year))].sort();
+  const W = Math.max(280, el.clientWidth || 600), H = 220;
+  const m = { l: 34, r: 16, t: 14, b: 26 };
+  const svg = d3.create('svg').attr('width', W).attr('height', H).attr('role', 'img')
+    .attr('aria-label', `Final standing by season for ${rs[0]?.manager_name ?? 'this manager'}, 1 is champion`);
+  el.replaceChildren(svg.node());
+  const x = d3.scalePoint().domain(years).range([m.l, W - m.r]).padding(0.3);
+  const y = d3.scaleLinear().domain([1, 12]).range([m.t, H - m.b]);
+  for (const v of [1, 4, 6, 8, 10, 12]) {
+    svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(v)).attr('y2', y(v)).style('stroke', 'var(--cds-chart-grid)');
+    svg.append('text').attr('x', m.l - 6).attr('y', y(v)).attr('dy', '0.35em').attr('text-anchor', 'end').text(v === 1 ? '1st' : String(v));
+  }
+  const every = W < 520 ? 3 : 1;
+  years.forEach((yr, i) => { if (i % every === 0) svg.append('text').attr('x', x(yr)).attr('y', H - 6).attr('text-anchor', 'middle').text(`’${String(yr).slice(2)}`); });
+  if (!rs.length) return;
+  const line = d3.line().defined((d, i, arr) => true).x((d) => x(d.year)).y((d) => y(d.final_place));
+  // break the line where a season is missing
+  let seg = [];
+  const segs = [];
+  rs.forEach((r, i) => { if (i && r.year !== rs[i - 1].year + 1) { segs.push(seg); seg = []; } seg.push(r); });
+  segs.push(seg);
+  for (const s of segs) svg.append('path').attr('d', line(s)).style('fill', 'none').style('stroke', dash.colors[0]).style('stroke-width', 2);
+  const tip = document.createElement('div'); tip.className = 'ff-tip'; tip.hidden = true; el.append(tip);
+  const dots = svg.selectAll('g.pt').data(rs).join('g').attr('class', 'pt').attr('transform', (d) => `translate(${x(d.year)},${y(d.final_place)})`);
+  dots.append('circle').attr('r', 4.5).style('fill', (d) => (d.final_place === 1 ? 'var(--color-ok)' : dash.colors[0])).style('stroke', 'var(--color-bg)').style('stroke-width', 1.5);
+  dots.append('text').attr('class', 'ff-val').attr('y', -9).attr('text-anchor', 'middle').text((d) => d.final_place);
+  dots.append('circle').attr('r', 14).style('fill', 'transparent')
+    .on('pointermove', (ev, d) => {
+      tip.hidden = false;
+      tip.textContent = d.wins == null ? `${d.year}: ${String(d.playoff_result).toLowerCase()} (no other stats kept)`
+        : `${d.year} · ${d.team}: ${d.wins}–${d.losses}, ${d.playoff_result.toLowerCase()}, finished ${d.final_place} of ${d.league_size}`;
+      const [mx, my] = d3.pointer(ev, el);
+      tip.style.left = `${Math.max(0, Math.min(mx + 12, el.clientWidth - tip.offsetWidth - 4))}px`;
+      tip.style.top = `${my + 12}px`;
+    })
+    .on('pointerleave', () => { tip.hidden = true; });
+});
+
+dash.draw('team-picks', (table) => {
+  const st = ff.state(['draft_picks']);
+  table.classList.toggle('dash-skeleton', st === 'loading');
+  if (st !== 'ok') { table.replaceChildren(); return; }
+  const ps = ff.rows('draft_picks').filter((p) => p.manager === ff.mgr());
+  const years = [...new Set(ps.map((p) => p.year))].sort((a, b) => b - a);
+  const head = document.createElement('thead'); const hr = document.createElement('tr');
+  const th0 = document.createElement('th'); th0.textContent = 'Rd'; hr.append(th0);
+  for (const y of years) { const th = document.createElement('th'); th.textContent = String(y); hr.append(th); }
+  head.append(hr);
+  const body = document.createElement('tbody');
+  const maxR = d3.max(ps, (p) => p.round) || 0;
+  for (let r = 1; r <= maxR; r++) {
+    const tr = document.createElement('tr');
+    const td0 = document.createElement('td'); td0.className = 'ff-rd'; td0.textContent = String(r); tr.append(td0);
+    for (const y of years) {
+      const here = ps.filter((p) => p.year === y && p.round === r);
+      tr.append(ff.pickCell(here[0]));
+    }
+    body.append(tr);
+  }
+  table.replaceChildren(head, body);
+});
+
+// ---- fun ----
+dash.draw('snubbed', (tb) => ff.body(tb, ['snubbed'], () => ff.rows('snubbed')
+  .map((r) => ff.tr([r.year, r.manager], [r.year, r.manager_name, [r.pf_rank, 'num'], [r.wins, 'num'], [r.losses, 'num'], r.playoff_result]))));
+dash.draw('most-pa', (tb) => ff.body(tb, ['most_pa'], () => ff.rows('most_pa').sort((a, b) => b.year - a.year)
+  .map((r) => ff.tr([r.year], [r.year, r.manager_name, [ff.n2(r.pa), 'num'], [r.wins, 'num'], [r.losses, 'num'], r.playoff_result]))));
+dash.draw('luckiest', (tb) => ff.body(tb, ['luck'], () => [...ff.rows('luck')].sort((a, b) => b.swing - a.swing || a.year - b.year).slice(0, 8)
+  .map((r) => ff.tr([r.year, r.manager], [r.year, r.manager_name, [r.pf_rank, 'num'], [r.record_rank, 'num'], [d3.format('+')(r.swing), 'num']]))));
+dash.draw('unluckiest', (tb) => ff.body(tb, ['luck'], () => [...ff.rows('luck')].sort((a, b) => a.swing - b.swing || a.year - b.year).slice(0, 8)
+  .map((r) => ff.tr([r.year, r.manager], [r.year, r.manager_name, [r.pf_rank, 'num'], [r.record_rank, 'num'], [d3.format('+')(r.swing), 'num']]))));
+dash.draw('streaks', (tb) => ff.body(tb, ['streaks'], () => {
+  const cls = ffStatusRows();
+  return ff.rows('streaks').map((r) => ff.tr([r.manager], [r.manager_name, [r.longest_streak, 'num'], r.streak_end, [r.miss_streak, 'num'],
+    r.last_title ?? 'Never', [r.since_title, 'num']], cls(r)));
+}));
+const ffRec = (name, cat, cells) => dash.draw(name, (tb) => ff.body(tb, ['records'], () => ff.rows('records')
+  .filter((r) => r.category === cat).sort((a, b) => b.pts - a.pts).map((r) => ff.tr([r.id], cells(r)))));
+ffRec('rec-season', 'Most points in a season', (r) => [r.note ? `${r.year} (thru Wk ${FF_META.week})` : r.year, r.manager_name, r.team, [ff.n2(r.pts), 'num']]);
+ffRec('rec-teamweek', 'Most team points in a week', (r) => [r.note ? `${r.year} (thru Wk ${FF_META.week})` : r.year, [r.week, 'num'], r.manager_name, [ff.n2(r.pts), 'num']]);
+ffRec('rec-playerweek', 'Most player points in a week', (r) => [r.note ? `${r.year} (thru Wk ${FF_META.week})` : r.year, [r.week, 'num'], r.player, r.manager_name, [ff.n2(r.pts), 'num']]);
+
+// ---- tabs, links, print ----
+ff.openTab = (id, link) => {
+  document.querySelectorAll('.ff-sec').forEach((s) => { s.hidden = s.id !== id; });
+  document.querySelectorAll('.ff-tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === id)));
+  if (link) dash.setLink(id);
+};
+document.querySelectorAll('.ff-tab').forEach((b) => b.addEventListener('click', () => ff.openTab(b.dataset.tab, true)));
+{
+  const h = decodeURIComponent((location.hash || '').slice(1));
+  const target = h && document.getElementById(h);
+  const sec = target && target.closest('.ff-sec');
+  if (sec) ff.openTab(sec.id, false);
+}
+let ffPrintPrev = null;
+window.addEventListener('beforeprint', () => {
+  if (ffPrintPrev) return;
+  ffPrintPrev = [...document.querySelectorAll('.ff-sec')].map((s) => s.hidden);
+  document.querySelectorAll('.ff-sec').forEach((s) => { s.hidden = false; });
+});
+window.addEventListener('afterprint', () => {
+  if (!ffPrintPrev) return;
+  document.querySelectorAll('.ff-sec').forEach((s, i) => { s.hidden = ffPrintPrev[i] ?? s.hidden; });
+  ffPrintPrev = null;
+});
