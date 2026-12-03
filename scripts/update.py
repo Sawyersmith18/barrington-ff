@@ -261,6 +261,11 @@ def main():
     divisions = {d['id']: d['name'] for d in ss.get('divisions', [])}
     counts = {int(k): v for k, v in lg['settings']['rosterSettings']['lineupSlotCounts'].items() if v and int(k) not in BENCH_SLOTS}
     final_period = (lg.get('status') or {}).get('finalScoringPeriod') or reg_weeks
+    # league rules the playoff picture depends on (seeding, tiebreakers, divisions)
+    save('current/league.json', dict(season=season, schedule={k: v for k, v in ss.items() if k != 'matchupPeriods'},
+                                     scoring_type=(lg['settings'].get('scoringSettings') or {}).get('scoringType'),
+                                     playoff_matchup_tiebreaker=(lg['settings'].get('scoringSettings') or {}).get('playoffMatchupTieRule'),
+                                     matchup_tiebreaker=(lg['settings'].get('scoringSettings') or {}).get('matchupTieRule')))
 
     # --- who is who
     tmap = {int(k): v for k, v in (load('espn_teams.json', {}) or {}).items()}
