@@ -215,6 +215,32 @@ dash.draw('s26-bestpos', (table) => {
   for (const t of ['Manager', ...ff.POS26]) { const th = document.createElement('th'); th.textContent = t; hr.append(th); }
   head.append(hr);
   const body = document.createElement('tbody');
+  // league-wide row first: season total summed across teams, or the best single started game
+  const ov = document.createElement('tr'); ov.className = 'ff-overall';
+  const ov0 = document.createElement('td'); ov0.textContent = 'League best'; ov.append(ov0);
+  for (const pos of ff.POS26) {
+    const td = document.createElement('td');
+    let name = null, pts = null, note = '';
+    if (game) {
+      const p = ps.filter((x) => x.position === pos && x.best_week_pts > 0).sort((x, y) => y.best_week_pts - x.best_week_pts)[0];
+      if (p) { name = p.player; pts = p.best_week_pts; note = ` · Wk ${p.best_week} · ${p.manager_name}`; }
+    } else {
+      const m = new Map();
+      for (const x of ps.filter((y) => y.position === pos && y.start_games > 0)) {
+        const e = m.get(x.player) || { pts: 0, who: [] };
+        e.pts += x.start_pts; e.who.push(x.manager_name); m.set(x.player, e);
+      }
+      const best = [...m.entries()].sort((a, b) => b[1].pts - a[1].pts)[0];
+      if (best) { name = best[0]; pts = best[1].pts; note = ` · ${best[1].who.join(', ')}`; }
+    }
+    if (name) {
+      const nm = document.createElement('div'); nm.textContent = name;
+      const pt = document.createElement('div'); pt.className = 'ff-pick-pos'; pt.textContent = `${ff.n2(pts)} pts${note}`;
+      td.append(nm, pt);
+    }
+    ov.append(td);
+  }
+  body.append(ov);
   for (const a of order) {
     const tr = document.createElement('tr');
     const td0 = document.createElement('td'); td0.textContent = a.manager_name; tr.append(td0);

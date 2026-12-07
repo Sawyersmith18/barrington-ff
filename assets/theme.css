@@ -50,3 +50,5 @@ table[data-row-key] thead th { cursor: pointer; user-select: none; }
 table[data-row-key] thead th:hover { color: var(--color-fg); }
 table[data-row-key] thead th[aria-sort=descending]::after { content: ' ▼'; font-size: 0.8em; }
 table[data-row-key] thead th[aria-sort=ascending]::after { content: ' ▲'; font-size: 0.8em; }
+
+.ff-bestpos tr.ff-overall td { font-weight: var(--cds-font-weight-medium); background: color-mix(in srgb, var(--color-ok) 10%, transparent); border-bottom: 2px solid var(--color-border-line); }
