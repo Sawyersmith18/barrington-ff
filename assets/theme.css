@@ -46,3 +46,7 @@ body { margin: 0; padding: 28px 20px 60px; font-size: var(--cds-font-size-body);
 .ff-wpbar .l { background: var(--color-ok); }
 .ff-wpbar .r { background: color-mix(in srgb, var(--color-fg-muted) 55%, transparent); }
 .ff-table td.ff-upset { color: var(--color-bad); font-weight: var(--cds-font-weight-medium); }
+table[data-row-key] thead th { cursor: pointer; user-select: none; }
+table[data-row-key] thead th:hover { color: var(--color-fg); }
+table[data-row-key] thead th[aria-sort=descending]::after { content: ' ▼'; font-size: 0.8em; }
+table[data-row-key] thead th[aria-sort=ascending]::after { content: ' ▲'; font-size: 0.8em; }
