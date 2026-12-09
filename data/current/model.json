@@ -1,1 +1,1 @@
-[{"id":"model","season":2026,"games":66,"sims":20000,"calibration_a":0.0,"calibration_b":0.661,"correct":41,"accuracy":0.621,"brier":0.2335,"log_loss":0.6602,"proj_fav_accuracy":0.652,"confident":8,"confident_correct":5,"week":13,"residual_sample":2233,"playoff":false}]
+[{"id":"model","season":2026,"games":72,"sims":20000,"calibration_a":0.0,"calibration_b":0.521,"correct":44,"accuracy":0.611,"brier":0.2375,"log_loss":0.6679,"proj_fav_accuracy":0.639,"confident":7,"confident_correct":4,"week":14,"residual_sample":2406,"playoff":true}]
