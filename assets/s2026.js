@@ -2,9 +2,9 @@
 
 dash.calc('standings_2026', {
   title: '2026 standings with all-play and luck',
-  description: 'Weeks 1–12; PF and PA are ESPN’s official totals. All-play = record if each team played everyone every week. Expected wins = all-play win share × games played. Luck = wins minus expected wins. Close = decided by under 10 points. Left on bench = best possible lineup minus actual score.',
+  description: 'Regular season only; PF and PA are ESPN’s official totals. All-play = record if each team played everyone every week. Expected wins = all-play win share × games played. Luck = wins minus expected wins. Close = decided by under 10 points. Left on bench = best possible lineup minus actual score.',
   inputs: ['games_2026', 'teams_2026', 'seasons'],
-  fn: (games, teams, seasons) => teams.map((t) => {
+  fn: (allGames, teams, seasons) => { const games = allGames.filter((x) => !x.playoff); return teams.map((t) => {
     const r2 = (x) => Math.round(x * 100) / 100;
     const espn = seasons.find((r) => r.year === FF_META.season && r.manager === t.manager) || {};
     const g = games.filter((x) => x.manager === t.manager).sort((a, b) => a.week - b.week);
@@ -27,16 +27,16 @@ dash.calc('standings_2026', {
       left: r2(sum('left_on_bench')), eff: Math.round((1000 * sum('pts')) / sum('optimal')) / 1000,
       perfect: g.filter((x) => x.left_on_bench <= 0.01).length, moves: t.moves, streak: `${g[n - 1].result}${k}`,
     };
-  }).sort((a, b) => b.w - a.w || b.pf - a.pf),
+  }).sort((a, b) => b.w - a.w || b.pf - a.pf); },
 });
 
 dash.calc('h2h_2026', {
   title: '2026 head-to-head records',
-  description: 'Each manager’s record against each opponent they have played in 2026 (Weeks 1–12).',
+  description: 'Each manager’s regular-season record against each opponent they have played in 2026.',
   inputs: ['games_2026'],
   fn: (games) => {
     const m = new Map();
-    for (const g of games) {
+    for (const g of games.filter((x) => !x.playoff)) {
       const k = `${g.manager}|${g.opp}`;
       if (!m.has(k)) m.set(k, { pair: k, manager: g.manager, manager_name: g.manager_name, opp: g.opp, opp_name: g.opp_name, w: 0, l: 0, pf: 0, pa: 0 });
       const e = m.get(k);
@@ -49,7 +49,7 @@ dash.calc('h2h_2026', {
 
 dash.calc('records_2026', {
   title: '2026 season records so far',
-  description: 'Single-week bests and worsts from Weeks 1–12.',
+  description: 'Single-week bests and worsts so far, playoff weeks included.',
   inputs: ['games_2026'],
   fn: (games) => {
     const pick = (rows, f, dir) => [...rows].sort((a, b) => (dir === 'max' ? b[f] - a[f] : a[f] - b[f]))[0];
@@ -73,7 +73,7 @@ dash.calc('records_2026', {
 
 dash.calc('pos_2026', {
   title: '2026 starter points by position',
-  description: 'Points from each manager’s starting lineup by player position (flex and superflex players count at their own position), Weeks 1–12.',
+  description: 'Points from each manager’s starting lineup by player position (flex and superflex players count at their own position), every week played so far, playoffs included.',
   inputs: ['games_2026', 'teams_2026'],
   fn: (games, teams) => {
     const keys = ['qb', 'rb', 'wr', 'te', 'k', 'dst', 'p'];
@@ -90,7 +90,7 @@ dash.calc('pos_2026', {
 
 dash.calc('s26_overview', {
   title: '2026 headline numbers',
-  description: 'Leaders for the top of the 2026 tab, Weeks 1–12.',
+  description: 'Leaders for the top of the 2026 tab; the high score includes playoff weeks.',
   inputs: ['standings_2026', 'games_2026'],
   fn: (st, games) => {
     const top = (f, dir = 'max') => [...st].sort((a, b) => (dir === 'max' ? b[f] - a[f] : a[f] - b[f]))[0];
@@ -163,7 +163,7 @@ dash.draw('s26-weekly', (table) => {
   const weeks = [...new Set(g.map((x) => x.week))].sort((a, b) => a - b);
   const head = document.createElement('thead'); const hr = document.createElement('tr');
   const th0 = document.createElement('th'); th0.textContent = 'Manager'; hr.append(th0);
-  for (const w of weeks) { const th = document.createElement('th'); th.textContent = `Wk ${w}`; th.className = 'num'; hr.append(th); }
+  for (const w of weeks) { const th = document.createElement('th'); const po = w > (FF_META.reg_weeks || 13); th.textContent = po ? `Wk ${w} (PO)` : `Wk ${w}`; if (po) th.title = 'Playoff week'; th.className = 'num'; hr.append(th); }
   head.append(hr);
   const body = document.createElement('tbody');
   for (const a of order) {
@@ -179,7 +179,7 @@ dash.draw('s26-weekly', (table) => {
         td.classList.add(x.result === 'W' ? 'w' : 'l');
         if (x.week_high) td.classList.add('hi');
         if (x.week_low) td.classList.add('lo');
-        td.title = `Week ${w}: ${x.result} vs ${x.opp_name}, ${x.pts}–${x.opp_pts}`;
+        td.title = `Week ${w}${x.playoff ? ` (${x.bracket || 'playoffs'})` : ''}: ${x.result} vs ${x.opp_name}, ${x.pts}–${x.opp_pts}`;
       }
       tr.append(td);
     }
@@ -330,7 +330,7 @@ dash.draw('draft-hl', (sel) => {
 // ---------- leaders at each position: league-wide or one team ----------
 dash.calc('pos_leaders_2026', {
   title: '2026 leaders by position, league and team',
-  description: 'Top three players at each position for the whole league (scope All) and for each team, Weeks 1–12: most points while in a starting lineup (league-wide totals add up a player’s starts across teams), and the best single started game.',
+  description: 'Top three players at each position for the whole league (scope All) and for each team, every week so far (playoffs included): most points while in a starting lineup (league-wide totals add up a player’s starts across teams), and the best single started game.',
   inputs: ['players_2026', 'teams_2026'],
   fn: (ps, teams) => {
     const out = [];

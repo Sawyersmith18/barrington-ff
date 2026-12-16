@@ -150,6 +150,27 @@ def reduce_entry(e, period):
                 proj=round(proj, 2), eligible=p.get('eligibleSlots'))
 
 
+def pull_roster(season, period):
+    """Every team's roster and lineup for one scoring period, with actual points (for teams on a playoff bye)."""
+    j = get(season, [('view', 'mRoster'), ('scoringPeriodId', period)])
+    out = {}
+    for t in j.get('teams', []):
+        ents = []
+        for e in (t.get('roster') or {}).get('entries') or []:
+            p = e['playerPoolEntry']['player']
+            act = proj = 0.0
+            for s in p.get('stats') or []:
+                if s.get('scoringPeriodId') == period and s.get('statSplitTypeId', 1) == 1:
+                    if s.get('statSourceId') == 0:
+                        act = s.get('appliedTotal') or 0.0
+                    elif s.get('statSourceId') == 1:
+                        proj = s.get('appliedTotal') or 0.0
+            ents.append(dict(name=p['fullName'], pos=POS.get(p.get('defaultPositionId'), str(p.get('defaultPositionId'))),
+                             slot=e['lineupSlotId'], pts=round(act, 2), proj=round(proj, 2), eligible=p.get('eligibleSlots')))
+        out[t['id']] = ents
+    return out
+
+
 def pull_period(season, period):
     j = get(season, [('view', 'mMatchupScore'), ('view', 'mBoxscore'), ('scoringPeriodId', period)])
     out = []
@@ -300,7 +321,22 @@ def main():
             upcoming = (period, real)
             break
     reg_done = sorted(w for w in done if w <= reg_weeks)
+    all_done = sorted(done)
     n_done = len(reg_done)
+    last_week = all_done[-1] if all_done else 0
+    # playoff weeks: teams on a bye have no matchup, so take their players' points from that week's rosters
+    bye_rosters = {}
+    for w in all_done:
+        if w <= reg_weeks:
+            continue
+        playing = {s['team'] for m in done[w] for s in m['sides']}
+        missing = [t for t in tmap if t not in playing]
+        if missing:
+            try:
+                ros = pull_roster(season, w)
+                bye_rosters[w] = {t: ros.get(t, []) for t in missing}
+            except Exception as e:
+                print('bye rosters skipped for week', w, e)
     print(f'{season}: {n_done} completed regular-season weeks; upcoming period: {upcoming[0] if upcoming else None}')
 
     # --- draft picks for this season (adds them once, the first run after the draft)
@@ -329,7 +365,15 @@ def main():
 
     # --- team-week rows
     games, pw, proj_rows = [], [], []
-    for w in reg_done:
+    tier_name = lambda t: None if not t or t == 'NONE' else ('Championship' if t == 'WINNERS_BRACKET' else 'Consolation')
+    for w in all_done:
+        for tid, ents in bye_rosters.get(w, {}).items():  # bye week: player points count, no game
+            for e in ents:
+                proj_rows.append(dict(week=w, manager=M(tid), player=e['name'], pos=e['pos'], started=e['slot'] not in BENCH_SLOTS,
+                                      pts=e['pts'], proj=e['proj']))
+                if e['slot'] not in BENCH_SLOTS:
+                    pw.append(dict(id=f"{w}|{M(tid)}|{e['name']}", week=w, manager=M(tid), manager_name=mname[M(tid)], team=tname(tid),
+                                   player=e['name'], position=e['pos'], pts=e['pts']))
         for m in done[w]:
             a, b = m['sides']
             for me, op in ((a, b), (b, a)):
@@ -342,7 +386,8 @@ def main():
                          opp=M(op['team']), opp_name=mname[M(op['team'])], pts=me['pts'], opp_pts=op['pts'],
                          result='W' if me['pts'] > op['pts'] else ('L' if me['pts'] < op['pts'] else 'T'),
                          margin=r2(me['pts'] - op['pts']), optimal=r2(opt), left_on_bench=r2(opt - me['pts']),
-                         bench_pts=r2(sum(e['pts'] for e in bn)), efficiency=round(me['pts'] / opt, 4) if opt else None)
+                         bench_pts=r2(sum(e['pts'] for e in bn)), efficiency=round(me['pts'] / opt, 4) if opt else None,
+                         playoff=w > reg_weeks, bracket=tier_name(m.get('tier')) if w > reg_weeks else None)
                 for grp in GROUPS:
                     g[grp.lower()] = r2(sum(e['pts'] for e in st if e['pos'] == grp))
                 games.append(g)
@@ -352,7 +397,7 @@ def main():
                     if e['slot'] not in BENCH_SLOTS:
                         pw.append(dict(id=f"{w}|{M(tid)}|{e['name']}", week=w, manager=M(tid), manager_name=mname[M(tid)], team=tname(tid),
                                        player=e['name'], position=e['pos'], pts=e['pts']))
-    for w in reg_done:
+    for w in all_done:
         wk = [g for g in games if g['week'] == w]
         for g in wk:
             g['week_rank'] = 1 + sum(1 for x in wk if x['pts'] > g['pts'])
@@ -405,7 +450,7 @@ def main():
     # --- checks against ESPN's own standings
     for t in teams.values():
         o = t['record']['overall']
-        gs = [g for g in games if g['manager'] == M(t['id'])]
+        gs = [g for g in games if g['manager'] == M(t['id']) and not g['playoff']]
         assert sum(g['result'] == 'W' for g in gs) == o['wins'], ('wins', M(t['id']))
         assert abs(sum(g['pts'] for g in gs) - o['pointsFor']) < 0.5, ('pf', M(t['id']))
 
@@ -476,7 +521,7 @@ def main():
                         source='ESPN' if complete else f'ESPN (through Week {n_done}, in progress)', in_progress=not complete))
     save('formats.json', sorted(formats, key=lambda f: f['year']))
     records = [r for r in load('records.json', []) if r.get('year') != season or not str(r.get('id', '')).endswith(str(season))]
-    note = None if complete else f'{season} through Week {n_done}'
+    note = None if complete else f'{season} through Week {last_week}'
     if games:
         hi = max(games, key=lambda g: g['pts'])
         records.append(dict(id=f'teamweek-{season}', category='Most team points in a week', year=season, week=hi['week'], team=hi['team'],
@@ -574,7 +619,7 @@ def main():
     # ------------------------------------------------------------ meta
     finished = sorted({r['year'] for r in seasons if not r.get('in_progress') and r.get('final_place') == 1})
     now = datetime.datetime.now(datetime.timezone.utc)
-    save('meta.json', dict(season=season, last_complete=finished[-1] if finished else season - 1, week=n_done, reg_weeks=reg_weeks,
+    save('meta.json', dict(season=season, last_complete=finished[-1] if finished else season - 1, week=n_done, last_week=last_week, reg_weeks=reg_weeks,
                            in_progress=not complete, next_week=upcoming[0] if upcoming else None,
                            latest_draft=max([p['year'] for p in picks] or [season]),
                            updated=now.isoformat(timespec='minutes'), updated_label=f'{now:%b} {now.day}, {now.year}'))

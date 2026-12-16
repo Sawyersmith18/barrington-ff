@@ -64,7 +64,7 @@
   const fillMeta = () => {
     document.querySelectorAll('[data-yr=cur]').forEach((el) => { el.textContent = meta.season; });
     document.querySelectorAll('[data-yr=last]').forEach((el) => { el.textContent = meta.last_complete; });
-    document.querySelectorAll('[data-wk]').forEach((el) => { el.textContent = meta.week; });
+    document.querySelectorAll('[data-wk]').forEach((el) => { el.textContent = el.dataset.wk === 'all' ? (meta.last_week || meta.week) : meta.week; });
     document.querySelectorAll('[data-nextwk]').forEach((el) => { el.textContent = meta.next_week ?? '—'; });
     document.querySelectorAll('[data-upd]').forEach((el) => { el.textContent = meta.updated_label || ''; });
     document.querySelectorAll('[data-inseason]').forEach((el) => { el.hidden = !meta.in_progress; });

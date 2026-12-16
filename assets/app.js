@@ -428,9 +428,9 @@ dash.draw('streaks', (tb) => ff.body(tb, ['streaks'], () => {
 }));
 const ffRec = (name, cat, cells) => dash.draw(name, (tb) => ff.body(tb, ['records'], () => ff.rows('records')
   .filter((r) => r.category === cat).sort((a, b) => b.pts - a.pts).map((r) => ff.tr([r.id], cells(r)))));
-ffRec('rec-season', 'Most points in a season', (r) => [r.note ? `${r.year} (thru Wk ${FF_META.week})` : r.year, r.manager_name, r.team, [ff.n2(r.pts), 'num']]);
-ffRec('rec-teamweek', 'Most team points in a week', (r) => [r.note ? `${r.year} (thru Wk ${FF_META.week})` : r.year, [r.week, 'num'], r.manager_name, [ff.n2(r.pts), 'num']]);
-ffRec('rec-playerweek', 'Most player points in a week', (r) => [r.note ? `${r.year} (thru Wk ${FF_META.week})` : r.year, [r.week, 'num'], r.player, r.manager_name, [ff.n2(r.pts), 'num']]);
+ffRec('rec-season', 'Most points in a season', (r) => [r.note ? `${r.year} (thru Wk ${FF_META.last_week || FF_META.week})` : r.year, r.manager_name, r.team, [ff.n2(r.pts), 'num']]);
+ffRec('rec-teamweek', 'Most team points in a week', (r) => [r.note ? `${r.year} (thru Wk ${FF_META.last_week || FF_META.week})` : r.year, [r.week, 'num'], r.manager_name, [ff.n2(r.pts), 'num']]);
+ffRec('rec-playerweek', 'Most player points in a week', (r) => [r.note ? `${r.year} (thru Wk ${FF_META.last_week || FF_META.week})` : r.year, [r.week, 'num'], r.player, r.manager_name, [ff.n2(r.pts), 'num']]);
 
 // ---- tabs, links, print ----
 ff.openTab = (id, link) => {
