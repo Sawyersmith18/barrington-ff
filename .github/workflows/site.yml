@@ -2,9 +2,13 @@ name: Update and publish
 
 on:
   # Tuesdays 13:17 UTC (7:17am Central in winter, 8:17am in September/October),
-  # September through January. The script does nothing when no new week has finished.
+  # September through January, with backup runs Tuesday afternoon and Wednesday morning
+  # because GitHub sometimes delays or skips scheduled runs. Each run rebuilds the same
+  # data, so extra runs change nothing unless ESPN has something new.
   schedule:
     - cron: '17 13 * 9-12,1 2'
+    - cron: '43 19 * 9-12,1 2'
+    - cron: '23 12 * 9-12,1 3'
   workflow_dispatch:
   push:
     branches: [main]
