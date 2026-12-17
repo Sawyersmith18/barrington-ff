@@ -2,7 +2,7 @@
 
 dash.calc('alltime', {
   title: 'All-time records by manager',
-  description: 'Completed seasons added up per manager. Seasons played and titles include 2010, when only the teams and the champion are on record; records, win %, points and average finish use 2011–2025. Points skip 2025, when most teams’ points are unknown. 2026 to date is kept apart.',
+  description: 'Completed seasons added up per manager. Seasons played and titles include 2010, when only the teams and the champion are on record; records, win %, points and average finish use 2011–2025. Points against skip 2025, which has no points-against figures. 2026 to date is kept apart.',
   inputs: ['seasons', 'playoff_games', 'managers'],
   fn: (seasons, games, managers) => {
     const r3 = (x) => (x == null ? null : Math.round(x * 1000) / 1000);
@@ -14,8 +14,10 @@ dash.calc('alltime', {
       const rs = all.filter((r) => r.wins != null);
       const now = seasons.find((r) => r.manager === id && r.in_progress);
       const W = sum(rs, 'wins'), L = sum(rs, 'losses'), T = sum(rs, 'ties');
-      const pts = rs.filter((r) => r.year !== 2025 && r.pf != null);
+      const pts = rs.filter((r) => r.pf != null);
       const ptsGames = sum(pts, 'games');
+      const opp = rs.filter((r) => r.pa != null);
+      const oppGames = sum(opp, 'games');
       const g = games.filter((x) => x.winner === id || x.loser === id);
       const rec = (round) => [g.filter((x) => x.round === round && x.winner === id).length,
                               g.filter((x) => x.round === round && x.loser === id).length];
@@ -28,9 +30,9 @@ dash.calc('alltime', {
         manager: id, manager_name: m.manager_name, status: m.status,
         seasons: all.length, stat_seasons: rs.length, first_year: m.first_year, last_year: m.last_year,
         wins: rs.length ? W : null, losses: rs.length ? L : null, ties: rs.length ? T : null, win_pct: r3(winPct),
-        pf: pts.length ? r2(sum(pts, 'pf')) : null, pa: pts.length ? r2(sum(pts, 'pa')) : null,
+        pf: pts.length ? r2(sum(pts, 'pf')) : null, pa: opp.length ? r2(sum(opp, 'pa')) : null,
         pf_per_game: ptsGames ? r2(sum(pts, 'pf') / ptsGames) : null,
-        pa_per_game: ptsGames ? r2(sum(pts, 'pa') / ptsGames) : null,
+        pa_per_game: oppGames ? r2(sum(opp, 'pa') / oppGames) : null,
         titles: all.filter((r) => r.final_place === 1).length,
         runner_ups: all.filter((r) => r.final_place === 2).length,
         finals: all.filter((r) => r.final_place === 1 || r.final_place === 2).length,
