@@ -463,8 +463,14 @@ def main():
     byes = 2 if playoff_teams == 6 else 0
     first_pick = {p['manager']: p for p in season_picks if p['round'] == 1}
     new_rows = []
+    # ESPN's pointsFor/Against are regular season only; the season history (like NFL.com's, 2011-2025)
+    # counts playoff and consolation games too, so add them on
+    po_pf = {m: sum(g['pts'] for g in games if g['playoff'] and g['manager'] == m) for m in {g['manager'] for g in games}}
+    po_pa = {m: sum(g['opp_pts'] for g in games if g['playoff'] and g['manager'] == m) for m in {g['manager'] for g in games}}
     for t in teams.values():
-        o = t['record']['overall']
+        o = dict(t['record']['overall'])
+        o['pointsFor'] += po_pf.get(M(t['id']), 0)
+        o['pointsAgainst'] += po_pa.get(M(t['id']), 0)
         gp = o['wins'] + o['losses'] + o.get('ties', 0)
         seed = t.get('playoffSeed') or None
         row = dict(year=season, manager=M(t['id']), manager_name=mname[M(t['id'])], team=tname(t['id']),
