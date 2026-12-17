@@ -227,7 +227,7 @@ dash.calc('r1_mix', {
 
 dash.calc('luck', {
   title: 'Luck index by season',
-  description: 'Rank in points scored minus rank in the standings, for seasons where every team’s points and rank are known (2011–2024).',
+  description: 'Rank in points scored minus rank in the standings, for seasons where every team’s points and rank are known (2011–2025).',
   inputs: ['seasons'],
   fn: (seasons) => {
     const out = [];
