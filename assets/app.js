@@ -426,11 +426,47 @@ dash.draw('streaks', (tb) => ff.body(tb, ['streaks'], () => {
   return ff.rows('streaks').map((r) => ff.tr([r.manager], [r.manager_name, [r.longest_streak, 'num'], r.streak_end, [r.miss_streak, 'num'],
     r.last_title ?? 'Never', [r.since_title, 'num']], cls(r)));
 }));
-const ffRec = (name, cat, cells) => dash.draw(name, (tb) => ff.body(tb, ['records'], () => ff.rows('records')
-  .filter((r) => r.category === cat).sort((a, b) => b.pts - a.pts).map((r) => ff.tr([r.id], cells(r)))));
-ffRec('rec-season', 'Most points in a season', (r) => [r.note ? `${r.year} (thru Wk ${FF_META.last_week || FF_META.week})` : r.year, r.manager_name, r.team, [ff.n2(r.pts), 'num']]);
-ffRec('rec-teamweek', 'Most team points in a week', (r) => [r.note ? `${r.year} (thru Wk ${FF_META.last_week || FF_META.week})` : r.year, [r.week, 'num'], r.manager_name, [ff.n2(r.pts), 'num']]);
-ffRec('rec-playerweek', 'Most player points in a week', (r) => [r.note ? `${r.year} (thru Wk ${FF_META.last_week || FF_META.week})` : r.year, [r.week, 'num'], r.player, r.manager_name, [ff.n2(r.pts), 'num']]);
+// Record book: 'season' = each season's best (one row a year); 'top' = all-time top 10 from every score on file
+ff.rbTop = () => ff.param('rbv', 'season') === 'top';
+ff.rbYear = (r) => (r.note ? `${r.year} (thru Wk ${FF_META.last_week || FF_META.week})` : r.year);
+dash.draw('rb-view', (sel) => {
+  sel.replaceChildren(new Option('Best each season', 'season'), new Option('All-time top 10', 'top'));
+  sel.value = ff.rbTop() ? 'top' : 'season';
+  sel.onchange = () => dash.setParams({ rbv: sel.value === 'top' ? 'top' : null });
+  document.querySelectorAll('.rb-rank').forEach((th) => { th.hidden = !ff.rbTop(); });
+});
+dash.draw('rb-note', (el) => {
+  el.textContent = ff.rbTop()
+    ? 'The 10 best ever, from every score on file: every team’s season total (2011 on, 2026 once it’s finished) and every game and player week from ESPN (2026 on). Before 2026 only each season’s best week was kept, so those seasons can appear once at most.'
+    : 'Each season’s best: the league site’s records for 2011–2024, plus ESPN seasons (2026 on) from box scores. For 2025 only the season points record is known (from the final standings); its weekly highs weren’t kept.';
+});
+const ffRec = (name, cat, ids, topRows, cells) => dash.draw(name, (tb) => ff.body(tb, ids, () => {
+  const top = ff.rbTop();
+  const rs = top ? topRows().sort((a, b) => b.pts - a.pts).slice(0, 10)
+    : ff.rows('records').filter((r) => r.category === cat).sort((a, b) => b.pts - a.pts);
+  return rs.map((r, i) => {
+    const tr = ff.tr([r.id], [[i + 1, 'num'], ...cells(r)]);
+    tr.children[0].hidden = !top;
+    return tr;
+  });
+}));
+// years whose full detail is on file replace that year's single record
+ff.rbMerge = (cat, detail) => {
+  const yrs = new Set(detail.map((d) => d.year));
+  return [...ff.rows('records').filter((r) => r.category === cat && !yrs.has(r.year)), ...detail];
+};
+ffRec('rec-season', 'Most points in a season', ['records', 'seasons'], () => ff.rows('seasons')
+  .filter((s) => s.pf != null && !s.in_progress && s.year >= 2011)
+  .map((s) => ({ id: `s|${s.year}|${s.manager}`, year: s.year, manager_name: s.manager_name, team: s.team, pts: s.pf })),
+(r) => [ff.rbYear(r), r.manager_name, r.team, [ff.n2(r.pts), 'num']]);
+ffRec('rec-teamweek', 'Most team points in a week', ['records', 'wl_games'], () => ff.rbMerge('Most team points in a week',
+  ff.rows('wl_games').map((g) => ({ id: `g|${g.id}`, year: g.year, week: g.week, manager_name: g.manager_name, pts: g.pts }))),
+(r) => [ff.rbYear(r), [r.week, 'num'], r.manager_name, [ff.n2(r.pts), 'num']]);
+ffRec('rec-playerweek', 'Most player points in a week', ['records', 'top_weeks_history', 'top_weeks_2026'], () => ff.rbMerge('Most player points in a week', [
+  ...ff.rows('top_weeks_history').filter((t) => t.year !== FF_META.season),
+  ...ff.rows('top_weeks_2026').map((t) => ({ ...t, year: FF_META.season, id: `${FF_META.season}|${t.id}` })),
+].map((t) => ({ id: `p|${t.id}`, year: t.year, week: t.week, player: `${t.player} (${t.position})`, manager_name: t.manager_name, pts: t.pts }))),
+(r) => [ff.rbYear(r), [r.week, 'num'], r.player, r.manager_name, [ff.n2(r.pts), 'num']]);
 
 // ---- tabs, links, print ----
 ff.openTab = (id, link) => {

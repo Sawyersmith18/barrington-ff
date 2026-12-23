@@ -5,7 +5,7 @@
   const FILES = {
     seasons: 'data/seasons.json', playoff_games: 'data/playoff_games.json', draft_picks: 'data/draft_picks.json',
     managers: 'data/managers.json', formats: 'data/formats.json', records: 'data/records.json',
-    placement_2025: 'data/placement_2025.json', games_history: 'data/games_history.json',
+    placement_2025: 'data/placement_2025.json', games_history: 'data/games_history.json', top_weeks_history: 'data/top_weeks_history.json',
     games_2026: 'data/current/games.json', players_2026: 'data/current/players.json',
     top_weeks_2026: 'data/current/top_weeks.json', remaining_2026: 'data/current/remaining.json',
     teams_2026: 'data/current/teams.json', player_weeks_2026: 'data/current/player_weeks.json',

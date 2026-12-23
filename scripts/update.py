@@ -553,6 +553,9 @@ def main():
         hist = [g for g in load('games_history.json', []) if g['year'] != season]
         hist += [dict(g, year=season, id=f"{season}|{g['id']}") for g in games]
         save('games_history.json', hist)
+        tw = [t for t in load('top_weeks_history.json', []) if t['year'] != season]
+        tw += [dict(t, year=season, id=f"{season}|{t['id']}") for t in top]
+        save('top_weeks_history.json', tw)
     save('current/players.json', players)
     save('current/player_weeks.json', pw)
     save('current/top_weeks.json', top)

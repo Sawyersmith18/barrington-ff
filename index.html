@@ -481,27 +481,28 @@
       </table>
     </div>
     <h2 id='records-h'>League record book</h2>
-    <p class='ff-note'>The league site's record for each season, 2011–2024, plus ESPN seasons (2026 on) from box scores. For 2025 only the season points record is known (from the final standings); its weekly highs weren't kept.</p>
+    <div class='ff-controls'><label for='rb-view'>Show</label><select id='rb-view' class='dash-select' data-draw='rb-view' data-source='records' aria-label='Best each season or all-time top 10'></select></div>
+    <p class='ff-note' data-draw='rb-note' data-source='records'>—</p>
     <div class='ff-grid2'>
       <div>
         <h3>Most points in a season</h3>
-        <table class='ff-table' data-source='records' data-row-key='id'>
-          <thead><tr><th data-field='year'>Year</th><th data-field='manager_name'>Manager</th><th data-field='team'>Team</th><th data-field='pts' class='num'>Pts</th></tr></thead>
+        <div class='ff-scroll'><table class='ff-table rb-t rb-season' data-source='records' data-row-key='id'>
+          <thead><tr><th class='num rb-rank'>#</th><th data-field='year'>Year</th><th data-field='manager_name'>Manager</th><th data-field='team'>Team</th><th data-field='pts' class='num'>Pts</th></tr></thead>
           <tbody data-draw='rec-season'></tbody>
-        </table>
+        </table></div>
       </div>
       <div>
         <h3>Most team points in a week</h3>
-        <table class='ff-table' data-source='records' data-row-key='id'>
-          <thead><tr><th data-field='year'>Year</th><th data-field='week' class='num'>Wk</th><th data-field='manager_name'>Manager</th><th data-field='pts' class='num'>Pts</th></tr></thead>
+        <div class='ff-scroll'><table class='ff-table rb-t' data-source='records' data-row-key='id'>
+          <thead><tr><th class='num rb-rank'>#</th><th data-field='year'>Year</th><th data-field='week' class='num'>Wk</th><th data-field='manager_name'>Manager</th><th data-field='pts' class='num'>Pts</th></tr></thead>
           <tbody data-draw='rec-teamweek'></tbody>
-        </table>
+        </table></div>
       </div>
     </div>
     <h3>Best single-player week</h3>
     <div class='ff-scroll'>
-      <table class='ff-table' data-source='records' data-row-key='id'>
-        <thead><tr><th data-field='year'>Year</th><th data-field='week' class='num'>Wk</th><th data-field='player'>Player</th><th data-field='manager_name'>Manager</th><th data-field='pts' class='num'>Pts</th></tr></thead>
+      <table class='ff-table rb-t rb-player' data-source='records' data-row-key='id'>
+        <thead><tr><th class='num rb-rank'>#</th><th data-field='year'>Year</th><th data-field='week' class='num'>Wk</th><th data-field='player'>Player</th><th data-field='manager_name'>Manager</th><th data-field='pts' class='num'>Pts</th></tr></thead>
         <tbody data-draw='rec-playerweek'></tbody>
       </table>
     </div>
