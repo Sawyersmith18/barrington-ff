@@ -470,10 +470,9 @@ dash.calc('wl_games', {
     pts: g.pts, opp_pts: g.opp_pts, result: g.result, playoff: !!g.playoff, bracket: g.bracket || null,
   })),
 });
-ff.wlSeason = () => {
-  const ys = [...new Set(ff.rows('wl_games').map((g) => g.year))];
+ff.wlSeason = () => {  // null = all seasons (the default)
   const y = Number(ff.param('wls', 0));
-  return ys.includes(y) ? y : Math.max(...ys);
+  return ff.rows('wl_games').some((g) => g.year === y) ? y : null;
 };
 ff.wlRows = () => { const t = ff.param('wlt', ''); return ff.rows('wl_games').filter((g) => !t || g.manager === t); };
 ff.WL = {
@@ -485,9 +484,10 @@ ff.wlWk = (g) => `Wk ${g.week}${g.playoff ? (g.bracket === 'Championship' ? ' ·
 dash.draw('wl-season', (sel) => {
   if (ff.state(['wl_games']) !== 'ok') return;
   const ys = [...new Set(ff.rows('wl_games').map((g) => g.year))].sort((a, b) => b - a);
-  sel.replaceChildren(...ys.map((y) => new Option(String(y), String(y))));
-  sel.value = String(ff.wlSeason());
-  sel.onchange = () => dash.setParams({ wls: Number(sel.value) === Math.max(...ys) ? null : Number(sel.value) });
+  sel.replaceChildren(new Option('All seasons', ''), ...ys.map((y) => new Option(String(y), String(y))));
+  sel.value = ff.wlSeason() ? String(ff.wlSeason()) : '';
+  sel.onchange = () => dash.setParams({ wls: sel.value ? Number(sel.value) : null });
+  document.querySelectorAll('.ff-wl-yr').forEach((el) => { el.hidden = !ff.wlSeason(); });
 });
 dash.draw('wl-team', (sel) => {
   if (ff.state(['wl_games']) !== 'ok') return;
@@ -506,16 +506,25 @@ for (const [k, fn] of Object.entries(ff.WL)) {
     return tr;
   };
   dash.draw(`wl-all-${k}`, (tb) => ff.body(tb, ['wl_games'], () => fn(ff.wlRows()).slice(0, 5).map((g, i) => line(g, i, true))));
-  dash.draw(`wl-yr-${k}`, (tb) => ff.body(tb, ['wl_games'], () => fn(ff.wlRows().filter((g) => g.year === ff.wlSeason())).slice(0, 3).map((g, i) => line(g, i, false))));
+  dash.draw(`wl-yr-${k}`, (tb) => ff.body(tb, ['wl_games'], () => (ff.wlSeason() ? fn(ff.wlRows().filter((g) => g.year === ff.wlSeason())).slice(0, 3).map((g, i) => line(g, i, false)) : [])));
 }
-for (const id of ['wl-yr-h1', 'wl-yr-h2', 'wl-yr-h3']) dash.draw(id, (el) => ff.text(el, ['wl_games'], () => `${ff.wlSeason()} season`));
+for (const id of ['wl-yr-h1', 'wl-yr-h2', 'wl-yr-h3']) dash.draw(id, (el) => ff.text(el, ['wl_games'], () => (ff.wlSeason() ? `${ff.wlSeason()} season` : '')));
+dash.draw('wl-wk-col', (el) => { el.textContent = ff.wlSeason() ? 'Wk' : 'Season'; });
 dash.draw('wl-wk-h', (el) => ff.text(el, ['wl_games'], () => {
   const t = ff.param('wlt', '');
   const who = t ? ff.rows('wl_games').find((g) => g.manager === t)?.manager_name : null;
-  return `Week by week, ${ff.wlSeason()}${who ? ` · ${who}` : ''}`;
+  return `${ff.wlSeason() ? `Week by week, ${ff.wlSeason()}` : 'Season by season'}${who ? ` · ${who}` : ''}`;
 }));
 dash.draw('wl-weeks', (tb) => ff.body(tb, ['wl_games'], () => {
   const yr = ff.wlSeason();
+  const cellY = (g) => (g ? `${g.manager_name} ${ff.n2(g.pts)} (vs ${g.opp_name} ${ff.n2(g.opp_pts)}, ${ff.wlWk(g)})` : null);
+  if (!yr) {  // all seasons: the #1 of each season
+    const ys = [...new Set(ff.rows('wl_games').map((g) => g.year))].sort((a, b) => b - a);
+    return ys.map((y) => {
+      const s = ff.wlRows().filter((g) => g.year === y);
+      return ff.tr([`season|${y}`], [[y, 'num'], cellY(ff.WL.hiL(s)[0]), cellY(ff.WL.loW(s)[0]), cellY(ff.WL.hiW(s)[0])]);
+    });
+  }
   const rs = ff.wlRows().filter((g) => g.year === yr);
   const weeks = [...new Set(ff.rows('wl_games').filter((g) => g.year === yr).map((g) => g.week))].sort((a, b) => a - b);
   const cell = (g) => (g ? `${g.manager_name} ${ff.n2(g.pts)} (vs ${g.opp_name} ${ff.n2(g.opp_pts)})` : null);
