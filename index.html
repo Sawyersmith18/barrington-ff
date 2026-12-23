@@ -505,6 +505,27 @@
         <tbody data-draw='rec-playerweek'></tbody>
       </table>
     </div>
+    <h2 id='wl-h'>Winning and losing scores</h2>
+    <div class='ff-controls'><label for='wl-season'>Season</label><select id='wl-season' class='dash-select' data-draw='wl-season' data-source='wl_games' aria-label='Season'></select><label for='wl-team'>Team</label><select id='wl-team' class='dash-select' data-draw='wl-team' data-source='wl_games' aria-label='Whole league or one manager'></select></div>
+    <p class='ff-note'>Every game counts: regular season, playoffs and consolation, each playoff week on its own. Game-by-game scores start with 2026 (ESPN); the league site never kept them, so earlier seasons can't be included. All-time shows the top 5, the season the top 3, and the table below the #1 for each week. The team picker narrows everything to one manager.</p>
+    <div class='ff-grid3'>
+      <div class='ff-wl'><h3>Most points in a loss</h3>
+        <h4>All-time</h4><table class='ff-table ff-wl-t' data-source='wl_games' data-row-key='id'><tbody data-draw='wl-all-hiL'></tbody></table>
+        <h4 data-draw='wl-yr-h1' data-source='wl_games'>Season</h4><table class='ff-table ff-wl-t' data-source='wl_games' data-row-key='id'><tbody data-draw='wl-yr-hiL'></tbody></table></div>
+      <div class='ff-wl'><h3>Fewest points in a win</h3>
+        <h4>All-time</h4><table class='ff-table ff-wl-t' data-source='wl_games' data-row-key='id'><tbody data-draw='wl-all-loW'></tbody></table>
+        <h4 data-draw='wl-yr-h2' data-source='wl_games'>Season</h4><table class='ff-table ff-wl-t' data-source='wl_games' data-row-key='id'><tbody data-draw='wl-yr-loW'></tbody></table></div>
+      <div class='ff-wl'><h3>Most points in a win</h3>
+        <h4>All-time</h4><table class='ff-table ff-wl-t' data-source='wl_games' data-row-key='id'><tbody data-draw='wl-all-hiW'></tbody></table>
+        <h4 data-draw='wl-yr-h3' data-source='wl_games'>Season</h4><table class='ff-table ff-wl-t' data-source='wl_games' data-row-key='id'><tbody data-draw='wl-yr-hiW'></tbody></table></div>
+    </div>
+    <h3 data-draw='wl-wk-h' data-source='wl_games'>Week by week</h3>
+    <div class='ff-scroll'>
+      <table class='ff-table' data-source='wl_games' data-row-key='id'>
+        <thead><tr><th data-field='week' class='num'>Wk</th><th>Most points in a loss</th><th>Fewest points in a win</th><th>Most points in a win</th></tr></thead>
+        <tbody data-draw='wl-weeks'></tbody>
+      </table>
+    </div>
   </section>
 
   <details class='ff-foot' id='notes'>

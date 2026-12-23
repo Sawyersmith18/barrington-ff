@@ -75,3 +75,13 @@
 .ff-bestpos td { white-space: normal; min-width: 8em; font-size: var(--cds-font-size-caption); line-height: 1.3; }
 .ff-tall { max-height: 520px; overflow-y: auto; }
 @media print { .ff-tall { max-height: none; overflow: visible; } }
+
+/* winning and losing scores */
+.ff-grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: var(--cds-gap-md) var(--cds-gap-xl); margin-bottom: var(--cds-gap-md); }
+.ff-wl h3 { margin-top: 0; }
+.ff-wl h4 { margin: var(--cds-gap-sm) 0 2px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); text-transform: uppercase; letter-spacing: .06em; }
+.ff-wl-t td { padding-top: 3px; padding-bottom: 3px; }
+.ff-wl-t { width: 100%; }
+.ff-wl-t td:first-child { width: 1.6em; vertical-align: top; }
+.ff-wl-t td:last-child { vertical-align: top; }
+.ff-wl-sub { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); white-space: normal; line-height: 1.3; }

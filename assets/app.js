@@ -456,3 +456,72 @@ window.addEventListener('afterprint', () => {
   document.querySelectorAll('.ff-sec').forEach((s, i) => { s.hidden = ffPrintPrev[i] ?? s.hidden; });
   ffPrintPrev = null;
 });
+
+// ---------- winning and losing scores: most in a loss, fewest in a win, most in a win ----------
+dash.calc('wl_games', {
+  title: 'Every game with a score',
+  description: 'One row per team per game, every season with game-by-game scores (2026 on, from ESPN): regular season, playoffs and consolation, each playoff week on its own.',
+  inputs: ['games_history', 'games_2026'],
+  fn: (hist, cur) => [
+    ...hist.filter((g) => g.year !== FF_META.season),
+    ...cur.map((g) => ({ ...g, year: FF_META.season, id: `${FF_META.season}|${g.id}` })),
+  ].filter((g) => g.result === 'W' || g.result === 'L').map((g) => ({
+    id: g.id, year: g.year, week: g.week, manager: g.manager, manager_name: g.manager_name, opp_name: g.opp_name,
+    pts: g.pts, opp_pts: g.opp_pts, result: g.result, playoff: !!g.playoff, bracket: g.bracket || null,
+  })),
+});
+ff.wlSeason = () => {
+  const ys = [...new Set(ff.rows('wl_games').map((g) => g.year))];
+  const y = Number(ff.param('wls', 0));
+  return ys.includes(y) ? y : Math.max(...ys);
+};
+ff.wlRows = () => { const t = ff.param('wlt', ''); return ff.rows('wl_games').filter((g) => !t || g.manager === t); };
+ff.WL = {
+  hiL: (rs) => rs.filter((g) => g.result === 'L').sort((a, b) => b.pts - a.pts),
+  loW: (rs) => rs.filter((g) => g.result === 'W').sort((a, b) => a.pts - b.pts),
+  hiW: (rs) => rs.filter((g) => g.result === 'W').sort((a, b) => b.pts - a.pts),
+};
+ff.wlWk = (g) => `Wk ${g.week}${g.playoff ? (g.bracket === 'Championship' ? ' · playoffs' : ' · consolation') : ''}`;
+dash.draw('wl-season', (sel) => {
+  if (ff.state(['wl_games']) !== 'ok') return;
+  const ys = [...new Set(ff.rows('wl_games').map((g) => g.year))].sort((a, b) => b - a);
+  sel.replaceChildren(...ys.map((y) => new Option(String(y), String(y))));
+  sel.value = String(ff.wlSeason());
+  sel.onchange = () => dash.setParams({ wls: Number(sel.value) === Math.max(...ys) ? null : Number(sel.value) });
+});
+dash.draw('wl-team', (sel) => {
+  if (ff.state(['wl_games']) !== 'ok') return;
+  const ms = new Map(ff.rows('wl_games').map((g) => [g.manager, g.manager_name]));
+  sel.replaceChildren(new Option('All teams', ''), ...[...ms].sort((a, b) => a[1].localeCompare(b[1])).map(([m, n]) => new Option(n, m)));
+  sel.value = ff.param('wlt', '');
+  sel.onchange = () => dash.setParams({ wlt: sel.value || null });
+});
+for (const [k, fn] of Object.entries(ff.WL)) {
+  const line = (g, i, withYear) => {
+    const tr = ff.tr([g.id], [[i + 1, 'num'], g.manager_name, [ff.n2(g.pts), 'num']]);
+    const sub = document.createElement('div');
+    sub.className = 'ff-wl-sub';
+    sub.textContent = `vs ${g.opp_name} ${ff.n2(g.opp_pts)} · ${withYear ? `${g.year} ` : ''}${ff.wlWk(g)}`;
+    tr.children[1].append(sub);
+    return tr;
+  };
+  dash.draw(`wl-all-${k}`, (tb) => ff.body(tb, ['wl_games'], () => fn(ff.wlRows()).slice(0, 5).map((g, i) => line(g, i, true))));
+  dash.draw(`wl-yr-${k}`, (tb) => ff.body(tb, ['wl_games'], () => fn(ff.wlRows().filter((g) => g.year === ff.wlSeason())).slice(0, 3).map((g, i) => line(g, i, false))));
+}
+for (const id of ['wl-yr-h1', 'wl-yr-h2', 'wl-yr-h3']) dash.draw(id, (el) => ff.text(el, ['wl_games'], () => `${ff.wlSeason()} season`));
+dash.draw('wl-wk-h', (el) => ff.text(el, ['wl_games'], () => {
+  const t = ff.param('wlt', '');
+  const who = t ? ff.rows('wl_games').find((g) => g.manager === t)?.manager_name : null;
+  return `Week by week, ${ff.wlSeason()}${who ? ` · ${who}` : ''}`;
+}));
+dash.draw('wl-weeks', (tb) => ff.body(tb, ['wl_games'], () => {
+  const yr = ff.wlSeason();
+  const rs = ff.wlRows().filter((g) => g.year === yr);
+  const weeks = [...new Set(ff.rows('wl_games').filter((g) => g.year === yr).map((g) => g.week))].sort((a, b) => a - b);
+  const cell = (g) => (g ? `${g.manager_name} ${ff.n2(g.pts)} (vs ${g.opp_name} ${ff.n2(g.opp_pts)})` : null);
+  return weeks.map((w) => {
+    const wk = rs.filter((g) => g.week === w);
+    const po = ff.rows('wl_games').find((g) => g.year === yr && g.week === w && g.playoff);
+    return ff.tr([`${yr}|${w}`], [[po ? `${w} (PO)` : w, 'num'], cell(ff.WL.hiL(wk)[0]), cell(ff.WL.loW(wk)[0]), cell(ff.WL.hiW(wk)[0])]);
+  });
+}));

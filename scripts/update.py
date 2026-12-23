@@ -549,6 +549,10 @@ def main():
     save('espn_teams.json', {str(k): v for k, v in sorted(tmap.items())})
 
     save('current/games.json', games)
+    if complete:  # keep every finished season's games for the all-time win/loss scoring records
+        hist = [g for g in load('games_history.json', []) if g['year'] != season]
+        hist += [dict(g, year=season, id=f"{season}|{g['id']}") for g in games]
+        save('games_history.json', hist)
     save('current/players.json', players)
     save('current/player_weeks.json', pw)
     save('current/top_weeks.json', top)
