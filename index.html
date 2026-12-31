@@ -13,18 +13,18 @@
 <div class='ff'>
   <h1 class='ff-title' id='top'>Barrington Fantasy Football · League History</h1>
   <p class='ff-lede'><b data-draw='lede-champ' data-source='playoff_games' data-field='winner_name' data-where='year=2025&amp;round=F'>—</b> won the <span data-yr='last'>2025</span> title, <span data-draw='lede-ws' data-source='playoff_games' data-field='winner_score' data-where='year=2025&amp;round=F'>—</span>–<span data-draw='lede-ls' data-source='playoff_games' data-field='loser_score' data-where='year=2025&amp;round=F'>—</span> over <span data-draw='lede-ru' data-source='playoff_games' data-field='loser_name' data-where='year=2025&amp;round=F'>—</span><span data-inseason>. In <span data-yr='cur'>2026</span>, <b data-draw='lede-leader' data-source='overview' data-field='leader_2026_name' data-row='0'>—</b> leads the league at <span data-draw='lede-leader-w' data-source='overview' data-field='leader_2026_w' data-row='0'>—</span>–<span data-draw='lede-leader-l' data-source='overview' data-field='leader_2026_l' data-row='0'>—</span> after Week <span data-wk>12</span></span>.</p>
-  <p class='ff-sub'>Every season since 2010, tracked by manager rather than team name (for 2010, only the eight teams and the champion are on record). Records count completed seasons (2011–<span data-yr='last'>2025</span>); <span data-yr='cur'>2026</span> is shown separately while it's in progress. Updated <span data-upd></span> from ESPN. 2025 points weren't available, so all-time points skip 2025.</p>
+  <p class='ff-sub'>Every season since 2010, tracked by manager rather than team name (for 2010, only the eight teams and the champion are on record). Records count completed seasons (2011–<span data-yr='last'>2025</span>); <span data-yr='cur'>2026</span> is shown separately while it's in progress. Updated <span data-upd></span> from ESPN. 2025 points against weren't kept, so all-time points against skip 2025.</p>
 
   <nav class='ff-tabs' role='tablist' aria-label='Sections'>
     <button class='ff-tab' role='tab' data-tab='overview' aria-selected='true'>Overview</button>
     <button class='ff-tab' role='tab' data-tab='y2026' aria-selected='false'><span data-yr='cur'>2026</span> season</button>
-    <button class='ff-tab' role='tab' data-tab='updates' aria-selected='false'>Weekly updates</button>
     <button class='ff-tab' role='tab' data-tab='seasons' aria-selected='false'>Season results</button>
     <button class='ff-tab' role='tab' data-tab='alltime' aria-selected='false'>All-time records</button>
     <button class='ff-tab' role='tab' data-tab='playoffs' aria-selected='false'>Playoffs</button>
     <button class='ff-tab' role='tab' data-tab='drafts' aria-selected='false'>Drafts</button>
     <button class='ff-tab' role='tab' data-tab='teams' aria-selected='false'>Team pages</button>
     <button class='ff-tab' role='tab' data-tab='fun' aria-selected='false'>Fun stats</button>
+    <button class='ff-tab' role='tab' data-tab='updates' aria-selected='false'>Weekly updates</button>
   </nav>
 
   <!-- OVERVIEW -->
@@ -236,12 +236,6 @@
   </section>
 
   <!-- SEASONS -->
-  <section id='updates' class='ff-sec' role='tabpanel' hidden>
-    <h2>Weekly updates</h2>
-    <p class='ff-note'>The commissioner's weekly messages to the league, newest first. Tap an older one to open it.</p>
-    <div class='ff-upd' data-draw='upd-list' data-source='updates'></div>
-  </section>
-
   <section id='seasons' class='ff-sec' role='tabpanel' hidden>
     <div class='ff-controls'><label for='season-select'>Season</label><select id='season-select' class='dash-select' data-draw='season-select' data-source='formats' aria-label='Season'></select></div>
     <p class='ff-note'><span data-draw='season-format' data-source='formats'>—</span></p>
@@ -535,6 +529,13 @@
         <tbody data-draw='wl-weeks'></tbody>
       </table>
     </div>
+  </section>
+
+  <section id='updates' class='ff-sec' role='tabpanel' hidden>
+    <h2>Weekly updates</h2>
+    <div class='ff-controls'><label for='upd-year'>Year</label><select id='upd-year' class='dash-select' data-draw='upd-year' data-source='updates' aria-label='Year'></select><label for='upd-order'>Order</label><select id='upd-order' class='dash-select' data-draw='upd-order' data-source='updates' aria-label='Order'></select></div>
+    <p class='ff-note'>The commissioner's weekly messages to the league. Tap a message to open it.</p>
+    <div class='ff-upd' data-draw='upd-list' data-source='updates'></div>
   </section>
 
   <details class='ff-foot' id='notes'>

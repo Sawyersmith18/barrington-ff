@@ -571,11 +571,26 @@ dash.draw('wl-weeks', (tb) => ff.body(tb, ['wl_games'], () => {
   });
 }));
 
-// ---------- weekly updates: the commissioner's messages, newest first ----------
+// ---------- weekly updates: the commissioner's messages, by year, newest or oldest first ----------
+dash.draw('upd-year', (sel) => {
+  if (dash.data('updates').status !== 'ok') return;
+  const ys = [...new Set(ff.rows('updates').map((p) => p.season))].sort((a, b) => b - a);
+  sel.replaceChildren(new Option('All years', ''), ...ys.map((y) => new Option(String(y), String(y))));
+  sel.value = ys.includes(Number(ff.param('updy', 0))) ? String(ff.param('updy')) : '';
+  sel.onchange = () => dash.setParams({ updy: sel.value ? Number(sel.value) : null });
+});
+dash.draw('upd-order', (sel) => {
+  sel.replaceChildren(new Option('Newest first', 'new'), new Option('Oldest first', 'old'));
+  sel.value = ff.param('updo', 'new') === 'old' ? 'old' : 'new';
+  sel.onchange = () => dash.setParams({ updo: sel.value === 'old' ? 'old' : null });
+});
 ff.updImg = (p, name) => (p.images || {})[name] || null;
 dash.draw('upd-list', (el) => {
   if (dash.data('updates').status !== 'ok') return;
-  const posts = [...ff.rows('updates')].sort((a, b) => (b.season - a.season) || ((b.week ?? 0) - (a.week ?? 0)));
+  const yr = Number(ff.param('updy', 0));
+  const dir = ff.param('updo', 'new') === 'old' ? -1 : 1;
+  const posts = ff.rows('updates').filter((p) => !yr || p.season === yr)
+    .sort((a, b) => dir * ((b.season - a.season) || ((b.week ?? 0) - (a.week ?? 0))));
   const fmt = (d) => { try { return new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); } catch { return d; } };
   const label = /^([A-Z0-9][A-Z0-9 &'().\/–-]*[A-Z0-9)])(?=:|$| \()/;  // all-caps lead-in: "CHAMPIONSHIP:", "QB:"
   const inline = (parent, text) => {  // **bold** and links
