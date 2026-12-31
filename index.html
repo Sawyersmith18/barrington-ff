@@ -529,7 +529,17 @@
         <tbody data-draw='wl-weeks'></tbody>
       </table>
     </div>
-  </section>
+      <h2 id='best-h'>Best seasons</h2>
+    <div class='ff-controls'><label for='bs-rank'>Rank by</label><select id='bs-rank' class='dash-select' data-draw='bs-rank' data-source='seasons' aria-label='Rank by'></select><label for='bs-who'>Managers</label><select id='bs-who' class='dash-select' data-draw='bs-who' data-source='seasons' aria-label='Managers'></select></div>
+    <p class='ff-note' data-draw='bs-note' data-source='seasons'>—</p>
+    <div class='ff-scroll'>
+      <table class='ff-table ff-bs' data-source='seasons'>
+        <thead><tr><th class='num'>#</th><th>Manager</th><th>Season</th><th>Finish</th><th class='num'>Record</th><th class='num'>Points</th></tr></thead>
+        <tbody data-draw='bs-rows'></tbody>
+      </table>
+    </div>
+    <p class='ff-note'>Tap a season to see its roster. Seasons before 2026 show the draft-day roster, since the league site didn't keep pickups or trades; 2026 shows the real season roster from ESPN with each player's points as a starter. 2010 has no points on file, and 2011–2025 points come from the league site's final standings (which count playoff games).</p>
+</section>
 
   <section id='updates' class='ff-sec' role='tabpanel' hidden>
     <h2>Weekly updates</h2>

@@ -682,3 +682,119 @@ dash.draw('upd-compose', {
     return null;
   },
 });
+
+// ---------- best seasons: each manager's peak year, ranked ----------
+ff.BS_RANK = { finish: 'Finish, then points', points: 'Points', winpct: 'Win %' };
+ff.bsRank = () => (ff.BS_RANK[ff.param('bsr', 'finish')] ? ff.param('bsr', 'finish') : 'finish');
+dash.draw('bs-rank', (sel) => {
+  sel.replaceChildren(...Object.entries(ff.BS_RANK).map(([k, v]) => new Option(v, k)));
+  sel.value = ff.bsRank();
+  sel.onchange = () => dash.setParams({ bsr: sel.value === 'finish' ? null : sel.value, bso: null });
+});
+dash.draw('bs-who', (sel) => {
+  sel.replaceChildren(new Option('Current managers', 'current'), new Option('Everyone (with former managers)', 'all'));
+  sel.value = ff.param('bsw', 'current') === 'all' ? 'all' : 'current';
+  sel.onchange = () => dash.setParams({ bsw: sel.value === 'all' ? 'all' : null, bso: null });
+});
+dash.draw('bs-note', (el) => {
+  el.textContent = {
+    finish: 'Each manager’s best season: best finish, with most points as the tiebreaker. Managers are ranked the same way.',
+    points: 'Each manager’s highest-scoring season, ranked by points.',
+    winpct: 'Each manager’s best regular-season record, with most points as the tiebreaker.',
+  }[ff.bsRank()];
+});
+// a season still being played: finish so far, from where the final and the 3rd-place game stand
+ff.bsLive = () => {
+  const out = {};
+  const pr = dash.data('predictions'); const gm = dash.data('games_2026');
+  if (pr.status !== 'ok' || gm.status !== 'ok') return out;
+  const preds = pr.data.filter((p) => p.bracket === 'Championship');
+  if (!preds.length) return out;
+  const wk = preds[0].week;
+  const prevWk = Math.max(0, ...gm.data.filter((g) => g.bracket === 'Championship' && g.week < wk - (preds[0].leg ? preds[0].leg - 1 : 0)).map((g) => g.week));
+  const wonPrev = new Set(gm.data.filter((g) => g.week === prevWk && g.bracket === 'Championship' && g.result === 'W').map((g) => g.manager));
+  for (const p of preds) {
+    const final = wonPrev.has(p.manager) && wonPrev.has(p.opp);
+    const lead = (p.carry ?? 0) - (p.opp_carry ?? 0);
+    const ahead = lead > 0 || (lead === 0 && p.p_win >= 0.5);
+    out[p.manager] = {
+      place: final ? (ahead ? 1 : 2) : (ahead ? 3 : 4),
+      label: `${final ? 'In the final' : 'In the 3rd-place game'}, ${lead === 0 ? 'tied' : `${ahead ? 'leads' : 'trails'} by ${ff.n2(Math.abs(lead))}`}`,
+    };
+  }
+  return out;
+};
+ff.bsPlace = (n) => ({ 1: 'Champion', 2: 'Runner-up', 3: '3rd place' }[n] || (n ? `${n}th place` : '—'));
+ff.bsPicks = (n) => ({ 1: '🏆 ', 2: '🥈 ', 3: '🥉 ' }[n] || '');
+ff.bsList = () => {
+  const live = ff.bsLive();
+  const who = ff.param('bsw', 'current') === 'all';
+  const cur = new Set(ff.rows('managers').filter((m) => m.status === 'current').map((m) => m.manager));
+  const rank = ff.bsRank();
+  const rows = ff.rows('seasons').map((s) => {
+    const lv = s.in_progress ? live[s.manager] : null;
+    return { ...s, place: s.in_progress ? (lv ? lv.place : null) : s.final_place, liveLabel: lv ? lv.label : null };
+  }).filter((s) => (who || cur.has(s.manager)) && s.wins + s.losses > 0);
+  const key = {
+    finish: (s) => [s.place ?? 99, -(s.pf ?? -1)],
+    points: (s) => [s.pf == null ? 1 : 0, -(s.pf ?? 0)],
+    winpct: (s) => [-(s.wins / Math.max(1, s.wins + s.losses + (s.ties || 0))), -(s.pf ?? -1)],
+  }[rank];
+  const cmp = (a, b) => { const x = key(a); const y = key(b); return x[0] - y[0] || x[1] - y[1]; };
+  const best = new Map();
+  for (const s of rows) {
+    if (rank === 'finish' && s.place == null) continue;
+    const b = best.get(s.manager);
+    if (!b || cmp(s, b) < 0) best.set(s.manager, s);
+  }
+  return [...best.values()].sort(cmp);
+};
+dash.draw('bs-rows', (tb) => {
+  if (ff.state(['seasons', 'managers', 'draft_picks', 'players_2026']) !== 'ok') { tb.replaceChildren(); return; }
+  const open = ff.param('bso', '');
+  const list = ff.bsList();
+  const out = [];
+  list.forEach((s, i) => {
+    const id = `${s.year}|${s.manager}`;
+    const finish = s.liveLabel ? `${s.liveLabel} (in progress)` : (s.in_progress ? 'Season in progress' : `${ff.bsPicks(s.place)}${ff.bsPlace(s.place)}`);
+    const tr = ff.tr([id], [[i + 1, 'num'], s.manager_name, `${s.year} · ${s.team}`, [finish, 'ff-bs-badge'],
+      [`${s.wins}-${s.losses}${s.ties ? `-${s.ties}` : ''}`, 'num'], [s.pf == null ? '—' : `${ff.n2(s.pf)}${s.in_progress ? '*' : ''}`, 'num']]);
+    tr.className = 'ff-bs-row';
+    const sub = document.createElement('span'); sub.className = 'ff-wl-sub ff-bs-m';  // season and record under the name on phones
+    sub.textContent = `${s.year} · ${s.team} · ${s.wins}-${s.losses}${s.ties ? `-${s.ties}` : ''}`;
+    tr.children[1].append(sub);
+    tr.tabIndex = 0;
+    tr.setAttribute('aria-expanded', String(open === id));
+    const toggle = () => dash.setParams({ bso: open === id ? null : id });
+    tr.onclick = toggle;
+    tr.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } };
+    out.push(tr);
+    if (open !== id) return;
+    const det = document.createElement('tr'); det.className = 'ff-bs-detail';
+    const td = document.createElement('td'); td.colSpan = 6;
+    const src = document.createElement('p'); src.className = 'ff-bs-src';
+    const grid = document.createElement('div'); grid.className = 'ff-bs-roster';
+    const groups = [['QB', ['QB']], ['RB', ['RB']], ['WR', ['WR']], ['TE', ['TE']], ['K', ['K']], ['DEF', ['DEF', 'DST', 'D/ST']]];
+    const add = (label, items) => {
+      if (!items.length) return;
+      const b = document.createElement('b'); b.textContent = label;
+      const span = document.createElement('span');
+      items.forEach((it, k) => { if (k) span.append(', '); const e = document.createElement('span'); e.textContent = it.text; if (it.top) e.className = 'ff-bs-top'; span.append(e); });
+      grid.append(b, span);
+    };
+    const season = ff.rows('players_2026').length && s.year === FF_META.season;
+    if (season) {
+      const ps = ff.rows('players_2026').filter((p) => p.manager === s.manager && (p.start_games > 0 || p.bench_games > 0));
+      const top = new Set([...ps].sort((a, b) => b.start_pts - a.start_pts).slice(0, 3).map((p) => p.player));
+      src.textContent = `${s.year} season roster from ESPN: points as a starter, with the top three scorers in bold.`;
+      for (const [g, pos] of groups) add(g, ps.filter((p) => pos.includes(p.position)).sort((a, b) => b.start_pts - a.start_pts)
+        .map((p) => ({ text: `${p.player} ${ff.n2(p.start_pts)}`, top: top.has(p.player) })));
+    } else {
+      const ps = ff.rows('draft_picks').filter((p) => p.year === s.year && p.manager === s.manager).sort((a, b) => a.overall - b.overall);
+      src.textContent = ps.length ? `Draft-day roster, ${s.year}, in draft order.` : `No draft on file for ${s.year}.`;
+      for (const [g, pos] of groups) add(g, ps.filter((p) => pos.includes(p.position)).map((p) => ({ text: p.player })));
+    }
+    td.append(src, grid); det.append(td); out.push(det);
+  });
+  tb.replaceChildren(...out);
+});
