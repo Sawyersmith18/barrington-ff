@@ -608,6 +608,10 @@ def main():
         tw = [t for t in load('top_weeks_history.json', []) if t['year'] != season]
         tw += [dict(t, year=season, id=f"{season}|{t['id']}") for t in top]
         save('top_weeks_history.json', tw)
+        # keep the finished season's full detail: next season's run overwrites data/current/
+        for name, obj in (('games', games), ('player_weeks', pw), ('players', players), ('top_weeks', top), ('teams', team_rows),
+                          ('league', load('current/league.json', {}))):
+            save(f'archive/{season}/{name}.json', obj)
     save('current/players.json', players)
     save('current/player_weeks.json', pw)
     save('current/top_weeks.json', top)
