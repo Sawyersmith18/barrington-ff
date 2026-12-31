@@ -107,3 +107,16 @@
 .ff-upd-b strong { font-weight: 650; }
 .ff-upd-img { display: block; max-width: min(100%, 520px); max-height: 520px; width: auto; height: auto; border-radius: 6px; margin: var(--cds-gap-xs) 0; }
 .ff-upd-b a { color: var(--color-fg-accent, #4c8eda); }
+
+/* new post form */
+.ff-compose { margin: 0 0 var(--cds-gap-md); border: 1px solid var(--color-border-muted, rgba(127,127,127,.3)); border-radius: 8px; padding: var(--cds-gap-sm) var(--cds-gap-md); }
+.ff-compose > summary { cursor: pointer; font-weight: 600; }
+.ff-cf { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: var(--cds-gap-sm); margin: var(--cds-gap-sm) 0; }
+.ff-cf label, .ff-cf-msg label { display: flex; flex-direction: column; gap: 3px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.ff-cf-title { grid-column: 1 / -1; }
+.ff-compose input, .ff-compose select, .ff-compose textarea { font: inherit; font-size: 15px; color: inherit; background: transparent; border: 1px solid var(--color-border-muted, rgba(127,127,127,.4)); border-radius: 6px; padding: 6px 8px; }
+.ff-compose textarea { width: 100%; min-height: 12em; resize: vertical; box-sizing: border-box; }
+.ff-cf-go { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: center; margin-top: var(--cds-gap-sm); }
+.ff-cf-go button { font: inherit; font-weight: 600; padding: 7px 14px; border-radius: 6px; border: 0; background: var(--color-fg-accent, #2f6db5); color: #fff; cursor: pointer; }
+.ff-cf-status { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.ff-cf-status a { color: var(--color-fg-accent, #4c8eda); }

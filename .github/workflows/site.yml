@@ -57,6 +57,7 @@ jobs:
         with:
           ref: main
       - uses: actions/configure-pages@v5
+      - run: python3 scripts/build_posts.py
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .

@@ -574,7 +574,7 @@ dash.draw('wl-weeks', (tb) => ff.body(tb, ['wl_games'], () => {
 // ---------- weekly updates: the commissioner's messages, by year, newest or oldest first ----------
 dash.draw('upd-year', (sel) => {
   if (dash.data('updates').status !== 'ok') return;
-  const ys = [...new Set(ff.rows('updates').map((p) => p.season))].sort((a, b) => b - a);
+  const ys = [...new Set(ff.updPosts().map((p) => p.season))].sort((a, b) => b - a);
   sel.replaceChildren(new Option('All years', ''), ...ys.map((y) => new Option(String(y), String(y))));
   sel.value = ys.includes(Number(ff.param('updy', 0))) ? String(ff.param('updy')) : '';
   sel.onchange = () => dash.setParams({ updy: sel.value ? Number(sel.value) : null });
@@ -585,11 +585,19 @@ dash.draw('upd-order', (sel) => {
   sel.onchange = () => dash.setParams({ updo: sel.value === 'old' ? 'old' : null });
 });
 ff.updImg = (p, name) => (p.images || {})[name] || null;
+// the imported messages plus posts written with the New post form (a post with the same id replaces the old one)
+ff.updPosts = () => {
+  const m = new Map();
+  for (const p of ff.rows('updates')) m.set(p.id, p);
+  const extra = dash.data('posts');
+  if (extra.status === 'ok' && Array.isArray(extra.data)) for (const p of extra.data) m.set(p.id, p);
+  return [...m.values()];
+};
 dash.draw('upd-list', (el) => {
   if (dash.data('updates').status !== 'ok') return;
   const yr = Number(ff.param('updy', 0));
   const dir = ff.param('updo', 'new') === 'old' ? -1 : 1;
-  const posts = ff.rows('updates').filter((p) => !yr || p.season === yr)
+  const posts = ff.updPosts().filter((p) => !yr || p.season === yr)
     .sort((a, b) => dir * ((b.season - a.season) || ((b.week ?? 0) - (a.week ?? 0))));
   const fmt = (d) => { try { return new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); } catch { return d; } };
   const label = /^([A-Z0-9][A-Z0-9 &'().\/–-]*[A-Z0-9)])(?=:|$| \()/;  // all-caps lead-in: "CHAMPIONSHIP:", "QB:"
@@ -616,6 +624,8 @@ dash.draw('upd-list', (el) => {
     const lines = (p.body || '').split('\n');
     lines.forEach((line, j) => {
       const im = line.match(/^\[\[img:(\w+)\]\]$/);
+      const pic = line.trim().match(/^https?:\/\/\S+\.(png|jpe?g|gif|webp)(\?\S*)?$/i);
+      if (pic) { const img = document.createElement('img'); img.src = line.trim(); img.alt = ''; img.loading = 'lazy'; img.className = 'ff-upd-img'; b.append(img); return; }
       if (im) {
         const src = ff.updImg(p, im[1]);
         if (src) { const img = document.createElement('img'); img.src = src; img.alt = ''; img.loading = 'lazy'; img.className = 'ff-upd-img'; b.append(img); }
@@ -629,4 +639,46 @@ dash.draw('upd-list', (el) => {
     d.append(s, b);
     return d;
   }));
+});
+
+// New post: builds a post file and opens GitHub's new-file page for the repo with it filled in
+ff.REPO = 'Sawyersmith18/barrington-ff';
+dash.draw('upd-compose', {
+  mount(el) {
+    const mk = (tag, props = {}, kids = []) => { const e = document.createElement(tag); Object.assign(e, props); e.append(...kids); return e; };
+    const field = (text, input, cls) => mk('label', { className: cls || '' }, [text, input]);
+    const title = mk('input', { type: 'text', placeholder: 'e.g. Week 17 recap' });
+    const season = mk('input', { type: 'number', value: String(FF_META.season || new Date().getFullYear()), min: '2010', max: '2100' });
+    const week = mk('select');
+    week.append(new Option('Preseason', '0'));
+    for (let w = 1; w <= 18; w += 1) week.append(new Option(`Week ${w}`, String(w)));
+    week.value = String(Math.min(18, FF_META.last_week || FF_META.week || 0));
+    const today = new Date(); const iso = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    const date = mk('input', { type: 'date', value: iso });
+    const msg = mk('textarea', { placeholder: 'Paste or write the message here' });
+    const status = mk('span', { className: 'ff-cf-status' });
+    const go = mk('button', { type: 'button', textContent: 'Publish' });
+    el.append(mk('div', { className: 'ff-cf' }, [field('Title', title, 'ff-cf-title'), field('Year', season), field('Week', week), field('Date', date)]),
+      mk('div', { className: 'ff-cf-msg' }, [field('Message', msg)]), mk('div', { className: 'ff-cf-go' }, [go, status]));
+    go.onclick = () => {
+      const body = msg.value.trim();
+      if (!body) { status.textContent = 'Write a message first.'; return; }
+      const yr = Number(season.value) || FF_META.season; const wk = Number(week.value) || 0;
+      const t = (title.value.trim() || (wk ? 'Recap' : 'Preseason update')).replace(/[\r\n]+/g, ' ');
+      const slug = t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'post';
+      const name = `${yr}-w${String(wk).padStart(2, '0')}-${slug}.md`;
+      const file = `---\ntitle: ${t}\nseason: ${yr}\nweek: ${wk}\ndate: ${date.value || iso}\n---\n${body}\n`;
+      let url = `https://github.com/${ff.REPO}/new/main/data/posts?filename=${encodeURIComponent(name)}`;
+      const filled = url.length + encodeURIComponent(file).length < 7000;
+      if (filled) url += `&value=${encodeURIComponent(file)}`;
+      let copied = false;
+      try { navigator.clipboard.writeText(file).then(() => { copied = true; }, () => {}); } catch {}
+      let opened = null;
+      try { opened = window.open(url, '_blank', 'noopener'); } catch {}
+      status.replaceChildren(filled ? 'GitHub opened with your post filled in. Tap Commit changes there. ' : 'Your post is long, so it was copied: paste it into the big box on GitHub, then tap Commit changes. ',
+        mk('a', { href: url, target: '_blank', rel: 'noopener', textContent: opened ? 'Open it again' : 'Open GitHub' }));
+      void copied;
+    };
+    return null;
+  },
 });

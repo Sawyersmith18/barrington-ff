@@ -5,7 +5,7 @@
   const FILES = {
     seasons: 'data/seasons.json', playoff_games: 'data/playoff_games.json', draft_picks: 'data/draft_picks.json',
     managers: 'data/managers.json', formats: 'data/formats.json', records: 'data/records.json',
-    placement_2025: 'data/placement_2025.json', games_history: 'data/games_history.json', top_weeks_history: 'data/top_weeks_history.json', updates: 'data/updates.json',
+    placement_2025: 'data/placement_2025.json', games_history: 'data/games_history.json', top_weeks_history: 'data/top_weeks_history.json', updates: 'data/updates.json', posts: 'data/posts.json',
     games_2026: 'data/current/games.json', players_2026: 'data/current/players.json',
     top_weeks_2026: 'data/current/top_weeks.json', remaining_2026: 'data/current/remaining.json',
     teams_2026: 'data/current/teams.json', player_weeks_2026: 'data/current/player_weeks.json',
@@ -38,7 +38,13 @@
       if (el.closest('[hidden]')) continue;
       const fn = draws[el.dataset.draw];
       if (!fn) continue;
-      try { fn(el); } catch (e) { console.error('draw', el.dataset.draw, e); }
+      try {
+        if (typeof fn === 'function') fn(el);
+        else {  // {mount, update}: mount once, then update with what mount returned
+          if (!el.__ffMade) { el.replaceChildren(); el.__ffMade = { v: fn.mount ? fn.mount(el) : null }; }
+          if (fn.update) fn.update(el, el.__ffMade.v);
+        }
+      } catch (e) { console.error('draw', el.dataset.draw, e); }
     }
   };
   const schedule = () => { if (!pending) { pending = true; requestAnimationFrame(redraw); } };
