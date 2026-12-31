@@ -171,8 +171,11 @@ def pull_roster(season, period):
     return out
 
 
-def pull_period(season, period):
-    j = get(season, [('view', 'mMatchupScore'), ('view', 'mBoxscore'), ('scoringPeriodId', period)])
+def pull_period(season, period, sp=None, legs=1):
+    """One matchup period's games for one scoring period (week). In a matchup that spans several weeks
+    (the final playoff round), each side's pts is that week's score and total is the matchup score so far."""
+    sp = sp or period
+    j = get(season, [('view', 'mMatchupScore'), ('view', 'mBoxscore'), ('scoringPeriodId', sp)])
     out = []
     for m in j.get('schedule', []):
         if m.get('matchupPeriodId') != period:
@@ -183,8 +186,17 @@ def pull_period(season, period):
             if not t:
                 continue
             ros = (t.get('rosterForCurrentScoringPeriod') or {}).get('entries') or []
-            sides.append(dict(team=t['teamId'], pts=round(t.get('totalPoints') or 0.0, 2),
-                              entries=[reduce_entry(e, period) for e in ros]))
+            ents = [reduce_entry(e, sp) for e in ros]
+            total = round(t.get('totalPoints') or 0.0, 2)
+            if legs > 1:
+                by = t.get('pointsByScoringPeriod') or {}
+                pts = by.get(str(sp))
+                if pts is None:
+                    pts = sum(e['pts'] for e in ents if e['slot'] not in BENCH_SLOTS)
+                pts = round(pts, 2)
+            else:
+                pts = total
+            sides.append(dict(team=t['teamId'], pts=pts, total=total, entries=ents))
         out.append(dict(winner=m.get('winner'), tier=m.get('playoffTierType'), sides=sides))
     return out
 
@@ -226,14 +238,14 @@ class ResidualModel:
         return rs
 
 
-def win_prob(model, lineup_a, lineup_b, rng, sims=SIMS):
-    """Share of simulations where lineup A outscores lineup B."""
+def win_prob(model, lineup_a, lineup_b, rng, sims=SIMS, lead=0.0):
+    """Share of simulations where lineup A outscores lineup B (A starting `lead` points ahead)."""
     pa = [(e['proj'], model.residuals(e['pos'], e['proj'])) for e in lineup_a]
     pb = [(e['proj'], model.residuals(e['pos'], e['proj'])) for e in lineup_b]
     wins = 0.0
     ch = rng.choice
     for _ in range(sims):
-        a = sum(p + ch(rs) for p, rs in pa)
+        a = lead + sum(p + ch(rs) for p, rs in pa)
         b = sum(p + ch(rs) for p, rs in pb)
         wins += 1.0 if a > b else (0.5 if a == b else 0.0)
     return wins / sims
@@ -308,17 +320,37 @@ def main():
     M = lambda tid: tmap[tid]
     tname = lambda tid: (teams[tid].get('name') or f"{teams[tid].get('location', '')} {teams[tid].get('nickname', '')}").strip()
 
-    # --- every scoring period until the first one that is not finished
+    # --- every week until the first one that is not finished. done/upcoming are keyed by NFL week
+    # (scoring period); a matchup that spans two weeks (the final playoff round) counts each week on its own,
+    # with the week's winner decided by that week's points and the matchup score carried along.
+    legs_of = {int(k): v for k, v in (ss.get('matchupPeriods') or {}).items()}
+    cur_sp = lg.get('scoringPeriodId') or (lg.get('status') or {}).get('currentMatchupPeriod') or 0
     done, upcoming = {}, None
     for period in range(1, final_period + 1):
-        ms = pull_period(season, period)
-        real = [m for m in ms if len(m['sides']) == 2]
-        if not real:
-            break
-        if all(m['winner'] not in (None, 'UNDECIDED') for m in real):
-            done[period] = real
-        else:
-            upcoming = (period, real)
+        legs = legs_of.get(period, [period])
+        stop = False
+        carry = defaultdict(float)  # matchup points from earlier weeks of this matchup
+        for i, sp in enumerate(legs):
+            ms = pull_period(season, period, sp, len(legs))
+            real = [m for m in ms if len(m['sides']) == 2]
+            if not real:
+                stop = True
+                break
+            for m in real:
+                m.update(leg=i + 1, legs=len(legs), carry={s['team']: r2(carry[s['team']]) for s in m['sides']})
+            if len(legs) == 1:
+                finished = all(m['winner'] not in (None, 'UNDECIDED') for m in real)
+            else:
+                finished = sp < cur_sp or (i == len(legs) - 1 and all(m['winner'] not in (None, 'UNDECIDED') for m in real))
+            if not finished:
+                upcoming = (sp, real)
+                stop = True
+                break
+            done[sp] = real
+            for m in real:
+                for sd in m['sides']:
+                    carry[sd['team']] += sd['pts']
+        if stop:
             break
     reg_done = sorted(w for w in done if w <= reg_weeks)
     all_done = sorted(done)
@@ -388,6 +420,9 @@ def main():
                          margin=r2(me['pts'] - op['pts']), optimal=r2(opt), left_on_bench=r2(opt - me['pts']),
                          bench_pts=r2(sum(e['pts'] for e in bn)), efficiency=round(me['pts'] / opt, 4) if opt else None,
                          playoff=w > reg_weeks, bracket=tier_name(m.get('tier')) if w > reg_weeks else None)
+                if m.get('legs', 1) > 1:  # a multi-week matchup: which week of it, and the matchup score through this week
+                    g.update(leg=m['leg'], legs=m['legs'], matchup_pts=r2(m['carry'][tid] + me['pts']),
+                             matchup_opp_pts=r2(m['carry'][op['team']] + op['pts']))
                 for grp in GROUPS:
                     g[grp.lower()] = r2(sum(e['pts'] for e in st if e['pos'] == grp))
                 games.append(g)
@@ -615,11 +650,17 @@ def main():
             a, b = m['sides']
             ta, la = best_lineup(a['entries'], counts, 'proj')
             tb, lb = best_lineup(b['entries'], counts, 'proj')
-            p = calibrate(win_prob(model, [e for _, e in la], [e for _, e in lb], rng), cal)
+            ca, cb = (m.get('carry') or {}).get(a['team'], 0.0), (m.get('carry') or {}).get(b['team'], 0.0)
+            p = calibrate(win_prob(model, [e for _, e in la], [e for _, e in lb], rng, lead=ca - cb), cal)
             for me, op, pp, tm, to, lu in ((a, b, p, ta, tb, la), (b, a, 1 - p, tb, ta, lb)):
-                preds.append(dict(id=f"{w}|{M(me['team'])}", week=w, matchup=f"{w}|{M(a['team'])}", manager=M(me['team']),
-                                  manager_name=mname[M(me['team'])], team=tname(me['team']), opp=M(op['team']), opp_name=mname[M(op['team'])],
-                                  proj=tm, opp_proj=to, p_win=round(pp, 4), home=me is a))
+                row = dict(id=f"{w}|{M(me['team'])}", week=w, matchup=f"{w}|{M(a['team'])}", manager=M(me['team']),
+                           manager_name=mname[M(me['team'])], team=tname(me['team']), opp=M(op['team']), opp_name=mname[M(op['team'])],
+                           proj=tm, opp_proj=to, p_win=round(pp, 4), home=me is a,
+                           bracket=tier_name(m.get('tier')) if w > reg_weeks else None)
+                if m.get('legs', 1) > 1:  # chance to win the whole matchup, counting the points already banked
+                    row.update(leg=m['leg'], legs=m['legs'], carry=(m.get('carry') or {}).get(me['team'], 0.0),
+                               opp_carry=(m.get('carry') or {}).get(op['team'], 0.0))
+                preds.append(row)
                 order = {0: 0, 2: 1, 4: 2, 6: 3, 23: 4, 7: 5, 16: 6, 17: 7, 18: 8}
                 for i, (s, e) in enumerate(sorted(lu, key=lambda x: (order.get(x[0], 9), -x[1]['proj']))):
                     lineups.append(dict(id=f"{M(me['team'])}|{i}", manager=M(me['team']), slot=SLOT_NAME.get(s, str(s)), player=e['name'],

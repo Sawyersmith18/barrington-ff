@@ -9,6 +9,12 @@ dash.onData(() => {
   const hist = document.getElementById('pred-hist-wrap');
   if (hist && dash.data('backtest').status === 'ok') hist.hidden = !ff.rows('backtest').length;
 });
+dash.draw('pred-carry-note', (el) => {
+  if (dash.data('predictions').status !== 'ok') return;
+  const r = ff.rows('predictions').find((x) => x.carry != null);
+  el.hidden = !r;
+  if (r) el.textContent = `The final round is a two-week matchup (Weeks ${r.week - r.leg + 1}–${r.week - r.leg + r.legs}). The odds are each team's chance to win the whole matchup, counting the points it has already banked; Proj. is this week only.`;
+});
 dash.draw('pred-games', (tb) => {
   ff.body(tb, ['predictions'], () => {
     const rows = ff.rows('predictions');
@@ -18,7 +24,11 @@ dash.draw('pred-games', (tb) => {
       const tr = document.createElement('tr');
       tr.dataset.key = encodeURIComponent(g);
       const cell = (txt, cls) => { const td = document.createElement('td'); td.textContent = txt == null ? '—' : String(txt); if (cls) td.className = cls; tr.append(td); return td; };
-      cell(a.manager_name, a.p_win >= 0.5 ? 'ff-fav' : '');
+      const banked = (td, r) => {  // two-week matchup: points already on the board
+        if (r.carry == null) return;
+        const sub = document.createElement('div'); sub.className = 'ff-wl-sub'; sub.textContent = `${ff.n2(r.carry)} banked`; td.append(sub);
+      };
+      banked(cell(a.manager_name, a.p_win >= 0.5 ? 'ff-fav' : ''), a);
       cell(ff.n2(a.proj), 'num muted');
       cell(ffPct(a.p_win), 'num ff-fav-pct');
       const bar = cell('', 'ff-bar-cell');
@@ -28,7 +38,7 @@ dash.draw('pred-games', (tb) => {
       outer.append(left, right); bar.append(outer);
       cell(ffPct(b.p_win), 'num ff-fav-pct');
       cell(ff.n2(b.proj), 'num muted');
-      cell(b.manager_name, b.p_win > 0.5 ? 'ff-fav' : '');
+      banked(cell(b.manager_name, b.p_win > 0.5 ? 'ff-fav' : ''), b);
       return tr;
     });
   });
