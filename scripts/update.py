@@ -15,6 +15,7 @@ so no cookies or secrets are needed.
 import datetime
 import json
 import math
+import statistics
 import os
 import random
 import sys
@@ -271,6 +272,22 @@ def fit_platt(ps, ys, l2=1.0):
         a -= 0.01 * ga / len(xs) * 10
         b -= 0.01 * gb / len(xs) * 10
     return a, min(max(b, 0.5), 1.5)
+
+
+def win_prob_banked(model, lineup_a, lineup_b, rng, lead, cal, sims=SIMS):
+    """Chance A wins a multi-week matchup it leads by `lead` with one week to play. The calibration
+    shrinks only this week's projected edge (what the backtest says is overstated), never the banked points:
+    this week's margin is taken as normal with the simulated spread and a mean matching the calibrated
+    one-week win chance."""
+    pa = [(e['proj'], model.residuals(e['pos'], e['proj'])) for e in lineup_a]
+    pb = [(e['proj'], model.residuals(e['pos'], e['proj'])) for e in lineup_b]
+    ch = rng.choice
+    d = [sum(p + ch(rs) for p, rs in pa) - sum(p + ch(rs) for p, rs in pb) for _ in range(sims)]
+    p1 = calibrate(min(max(sum(1.0 if x > 0 else (0.5 if x == 0 else 0.0) for x in d) / sims, 1e-4), 1 - 1e-4), cal)
+    sd = statistics.pstdev(d) or 1.0
+    nd = statistics.NormalDist()
+    mu = sd * nd.inv_cdf(min(max(p1, 1e-4), 1 - 1e-4))
+    return nd.cdf((lead + mu) / sd)
 
 
 def calibrate(p, cal):
@@ -651,7 +668,10 @@ def main():
             ta, la = best_lineup(a['entries'], counts, 'proj')
             tb, lb = best_lineup(b['entries'], counts, 'proj')
             ca, cb = (m.get('carry') or {}).get(a['team'], 0.0), (m.get('carry') or {}).get(b['team'], 0.0)
-            p = calibrate(win_prob(model, [e for _, e in la], [e for _, e in lb], rng, lead=ca - cb), cal)
+            if ca or cb:
+                p = win_prob_banked(model, [e for _, e in la], [e for _, e in lb], rng, ca - cb, cal)
+            else:
+                p = calibrate(win_prob(model, [e for _, e in la], [e for _, e in lb], rng), cal)
             for me, op, pp, tm, to, lu in ((a, b, p, ta, tb, la), (b, a, 1 - p, tb, ta, lb)):
                 row = dict(id=f"{w}|{M(me['team'])}", week=w, matchup=f"{w}|{M(a['team'])}", manager=M(me['team']),
                            manager_name=mname[M(me['team'])], team=tname(me['team']), opp=M(op['team']), opp_name=mname[M(op['team'])],
