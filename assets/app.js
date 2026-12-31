@@ -570,3 +570,48 @@ dash.draw('wl-weeks', (tb) => ff.body(tb, ['wl_games'], () => {
     return ff.tr([`${yr}|${w}`], [[po ? `${w} (PO)` : w, 'num'], cell(ff.WL.hiL(wk)[0]), cell(ff.WL.loW(wk)[0]), cell(ff.WL.hiW(wk)[0])]);
   });
 }));
+
+// ---------- weekly updates: the commissioner's messages, newest first ----------
+ff.updImg = (p, name) => (p.images || {})[name] || null;
+dash.draw('upd-list', (el) => {
+  if (dash.data('updates').status !== 'ok') return;
+  const posts = [...ff.rows('updates')].sort((a, b) => (b.season - a.season) || ((b.week ?? 0) - (a.week ?? 0)));
+  const fmt = (d) => { try { return new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); } catch { return d; } };
+  const label = /^([A-Z0-9][A-Z0-9 &'().\/–-]*[A-Z0-9)])(?=:|$| \()/;  // all-caps lead-in: "CHAMPIONSHIP:", "QB:"
+  const inline = (parent, text) => {  // **bold** and links
+    for (const part of text.split(/(\*\*[^*]+\*\*|https?:\/\/\S+)/)) {
+      if (!part) continue;
+      if (/^\*\*[^*]+\*\*$/.test(part)) { const b = document.createElement('strong'); b.textContent = part.slice(2, -2); parent.append(b); }
+      else if (/^https?:\/\//.test(part)) {
+        const a = document.createElement('a'); a.href = part; a.target = '_blank'; a.rel = 'noopener';
+        let host = part; try { const u = new URL(part); host = u.hostname.replace(/^www\./, '') + (u.pathname.length > 1 ? '/…' : ''); } catch {}
+        a.textContent = host; parent.append(a);
+      } else parent.append(part);
+    }
+  };
+  el.replaceChildren(...posts.map((p, i) => {
+    const d = document.createElement('details');
+    d.open = i === 0;
+    const s = document.createElement('summary');
+    const t = document.createElement('span'); t.className = 'ff-upd-t';
+    t.textContent = `${p.week ? `Week ${p.week}` : 'Preseason'}: ${p.title}`;
+    const dt = document.createElement('span'); dt.className = 'ff-upd-d'; dt.textContent = p.date ? fmt(p.date) : String(p.season);
+    s.append(t, dt);
+    const b = document.createElement('div'); b.className = 'ff-upd-b';
+    const lines = (p.body || '').split('\n');
+    lines.forEach((line, j) => {
+      const im = line.match(/^\[\[img:(\w+)\]\]$/);
+      if (im) {
+        const src = ff.updImg(p, im[1]);
+        if (src) { const img = document.createElement('img'); img.src = src; img.alt = ''; img.loading = 'lazy'; img.className = 'ff-upd-img'; b.append(img); }
+        return;
+      }
+      const m = line.match(label);
+      if (m && (/[A-Z]{2}/.test(m[1]) || (m[1] === 'K' && line[1] === ':'))) { const st = document.createElement('strong'); st.textContent = m[1]; b.append(st); inline(b, line.slice(m[1].length)); }
+      else inline(b, line);
+      if (j < lines.length - 1) b.append('\n');
+    });
+    d.append(s, b);
+    return d;
+  }));
+});

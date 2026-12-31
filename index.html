@@ -18,6 +18,7 @@
   <nav class='ff-tabs' role='tablist' aria-label='Sections'>
     <button class='ff-tab' role='tab' data-tab='overview' aria-selected='true'>Overview</button>
     <button class='ff-tab' role='tab' data-tab='y2026' aria-selected='false'><span data-yr='cur'>2026</span> season</button>
+    <button class='ff-tab' role='tab' data-tab='updates' aria-selected='false'>Weekly updates</button>
     <button class='ff-tab' role='tab' data-tab='seasons' aria-selected='false'>Season results</button>
     <button class='ff-tab' role='tab' data-tab='alltime' aria-selected='false'>All-time records</button>
     <button class='ff-tab' role='tab' data-tab='playoffs' aria-selected='false'>Playoffs</button>
@@ -235,6 +236,12 @@
   </section>
 
   <!-- SEASONS -->
+  <section id='updates' class='ff-sec' role='tabpanel' hidden>
+    <h2>Weekly updates</h2>
+    <p class='ff-note'>The commissioner's weekly messages to the league, newest first. Tap an older one to open it.</p>
+    <div class='ff-upd' data-draw='upd-list' data-source='updates'></div>
+  </section>
+
   <section id='seasons' class='ff-sec' role='tabpanel' hidden>
     <div class='ff-controls'><label for='season-select'>Season</label><select id='season-select' class='dash-select' data-draw='season-select' data-source='formats' aria-label='Season'></select></div>
     <p class='ff-note'><span data-draw='season-format' data-source='formats'>—</span></p>
